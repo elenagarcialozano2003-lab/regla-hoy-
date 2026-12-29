@@ -273,7 +273,7 @@ document.addEventListener('visibilitychange', () => {
 
 // La entrada se va sola; un toque la salta.
 $('entrada').addEventListener('click', () => $('entrada').remove());
-$('entrada').addEventListener('animationend', (e) => e.animationName === 'irse' && $('entrada').remove());
+$('entrada').addEventListener('animationend', (e) => e.animationName === 'e-irse' && $('entrada').remove());
 
 if (SIN_SERVIDOR) {
   $('sin-ia').hidden = false;

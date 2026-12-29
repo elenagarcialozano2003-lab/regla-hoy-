@@ -10,22 +10,58 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="iconos/icono-180.png">
-<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="estilos.css?v=4">
+<style>
+/* La entrada lleva aquí su estilo para verse bien aunque el navegador guarde archivos antiguos.
+   Una mini compresa se despliega, su gota crece hasta llenar la pantalla y aparece la página. */
+#entrada{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#ffe4e1;cursor:pointer;animation:e-irse .4s 2.3s ease-out forwards}
+#entrada svg{stroke:none;overflow:visible;filter:drop-shadow(0 6px 10px #b3172c2e)}
+#entrada i{position:absolute;inset:0;background:#cf2137;clip-path:circle(0 at 50% 50%);animation:e-gota .6s 1.7s cubic-bezier(.6,0,.8,.6) forwards}
+#entrada .todo{animation:e-asoma .35s cubic-bezier(.3,1.4,.6,1) backwards}
+#entrada .ala{fill:#fff;animation:e-ala .25s 1.2s cubic-bezier(.3,.1,.3,1.5) backwards}
+#entrada .izq{transform-origin:-25px 0}
+#entrada .der{transform-origin:25px 0}
+#entrada .arriba{transform-origin:0 -35px}
+#entrada .abajo{transform-origin:0 35px}
+#entrada .dobla{animation:e-dobla .2s ease-in both}
+#entrada .abre{animation:e-abre .24s ease-out backwards}
+#entrada .dobla.arriba{animation-delay:.45s}
+#entrada .abre.arriba{animation-delay:.65s}
+#entrada .dobla.abajo{animation-delay:.8s}
+#entrada .abre.abajo{animation-delay:1s}
+@keyframes e-asoma{from{transform:scale(0)}}
+@keyframes e-dobla{to{transform:scaleY(0)}}
+@keyframes e-abre{from{transform:scaleY(0)}}
+@keyframes e-ala{from{transform:scaleX(0)}}
+@keyframes e-gota{to{clip-path:circle(75% at 50% 50%)}}
+@keyframes e-irse{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#entrada{display:none}}
+</style>
 </head>
 <body>
 <div id="entrada" aria-hidden="true">
-  <div class="compresa">
-    <svg width="0" height="0"><defs><g id="compresa">
-      <path d="M100 6C62 6 46 40 46 92v236c0 52 16 86 54 86s54-34 54-86V92c0-52-16-86-54-86z" fill="#fff"/>
-      <path d="M100 26C76 26 64 52 64 98v224c0 46 12 72 36 72s36-26 36-72V98c0-46-12-72-36-72z" fill="none" stroke="#ffb9b8" stroke-width="4"/>
-      <path d="M100 70c-12 0-18 14-18 40v200c0 26 6 40 18 40s18-14 18-40V110c0-26-6-40-18-40z" fill="#ffe9e7" stroke="none"/>
-      <path d="M100 182s15 17 15 29a15 15 0 0 1-30 0c0-12 15-29 15-29z" fill="#cf2137" stroke="none"/>
-    </g></defs></svg>
-    <i class="ala izq"></i><i class="ala der"></i>
-    <div class="tramo medio"><svg viewBox="0 140 200 140"><use href="#compresa"/></svg></div>
-    <div class="tramo abajo"><svg viewBox="0 280 200 140"><use href="#compresa"/></svg><b></b></div>
-    <div class="tramo arriba"><svg viewBox="0 0 200 140"><use href="#compresa"/></svg><b></b></div>
-  </div>
+  <svg width="180" height="230" viewBox="-90 -115 180 230">
+    <defs>
+      <g id="compresa">
+        <path d="M0-105C-19-105-27-88-27-62V62C-27 88-19 105 0 105S27 88 27 62V-62C27-88 19-105 0-105z" fill="#fff"/>
+        <path d="M0-95C-12-95-18-82-18-59V59C-18 82-12 95 0 95S18 82 18 59V-59C18-82 12-95 0-95z" fill="none" stroke="#ffb9b8" stroke-width="2"/>
+      </g>
+      <clipPath id="c1"><path d="M-40-110h80v75h-80z"/></clipPath>
+      <clipPath id="c2"><path d="M-40-35.5h80v71h-80z"/></clipPath>
+      <clipPath id="c3"><path d="M-40 35h80v75h-80z"/></clipPath>
+    </defs>
+    <g class="todo">
+      <path class="ala izq" d="M-25-27h-14q-11 0-11 13v28q0 13 11 13h14z"/>
+      <path class="ala der" d="M25-27h14q11 0 11 13v28q0 13-11 13h-14z"/>
+      <g clip-path="url(#c2)"><use href="#compresa"/></g>
+      <path d="M0-13s9 10 9 17a9 9 0 0 1-18 0c0-7 9-17 9-17z" fill="#cf2137"/>
+      <g class="abre abajo"><g clip-path="url(#c3)"><use href="#compresa"/></g></g>
+      <g class="abre arriba"><g clip-path="url(#c1)"><use href="#compresa"/></g></g>
+      <path class="dobla abajo" d="M-27 35v-42c0-18 8-27 27-27s27 9 27 27v42z" fill="#ff9d9d"/>
+      <path class="dobla arriba" d="M-27-35v42c0 18 8 27 27 27s27-9 27-27v-42z" fill="#ffb3b1"/>
+    </g>
+  </svg>
+  <i></i>
 </div>
 <header>
   <h1>Regla Hoy</h1>
@@ -104,6 +140,6 @@
     <p>Tu pregunta se envía a la IA. No escribas tu nombre ni datos personales.</p>
   </form>
 </main>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
