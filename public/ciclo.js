@@ -159,3 +159,17 @@ export function deporte(dias, sintomas, hoy, supuesto = {}) {
     proxima: r.faltan > 0 ? { desde: r.proxima, hasta: sumar(r.proxima, suaves - 1), vuelta: sumar(r.proxima, suaves) } : null,
   };
 }
+
+/** Más de 2 copas o más de 3 cigarrillos en un día. */
+export const pasarse = (c) => (c?.copas ?? 0) > 2 || (c?.tabaco ?? 0) > 3;
+
+/** Copas y cigarrillos de los 7 días que acaban en el día dado. */
+export function semana(consumo, dia) {
+  const total = { copas: 0, tabaco: 0 };
+  for (let i = 0; i < 7; i++) {
+    const c = consumo?.[sumar(dia, -i)];
+    total.copas += c?.copas ?? 0;
+    total.tabaco += c?.tabaco ?? 0;
+  }
+  return total;
+}

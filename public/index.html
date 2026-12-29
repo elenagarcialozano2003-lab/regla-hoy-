@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="iconos/icono-180.png">
-<link rel="stylesheet" href="estilos.css?v=10">
+<link rel="stylesheet" href="estilos.css?v=11">
 <style>
 /* La entrada lleva aquí su estilo para verse bien aunque el navegador guarde archivos antiguos.
    Una mini compresa se despliega, su gota llena la pantalla, Tampi saluda y aparece la página. */
@@ -120,6 +120,16 @@
         <h3>¿Cómo te has sentido?</h3>
         <div id="sintomas" class="fichas"></div>
         <button id="ver-consejos" class="enlace" hidden>Ver consejos para el dolor</button>
+        <h3>Copas y tabaco</h3>
+        <div class="contador" role="group" aria-label="Copas">
+          <span>Copas</span>
+          <button data-que="copas" data-paso="-1" aria-label="Quitar una copa">−</button><output id="copas">0</output><button data-que="copas" data-paso="1" aria-label="Añadir una copa">+</button>
+        </div>
+        <div class="contador" role="group" aria-label="Cigarrillos">
+          <span>Cigarrillos</span>
+          <button data-que="tabaco" data-paso="-1" aria-label="Quitar un cigarrillo">−</button><output id="tabaco">0</output><button data-que="tabaco" data-paso="1" aria-label="Añadir un cigarrillo">+</button>
+        </div>
+        <p id="semana-consumo" class="nota-pie"></p>
       </div>
       <p id="futuro" hidden>Este día aún no ha llegado. Podrás apuntarlo cuando toque.</p>
     </section>
@@ -204,6 +214,6 @@
   <p class="nota-pie fuente">Si el dolor es fuerte y no baja con analgésicos ni estirando, empeora mucho al estirar, o cambias de compresa cada hora durante varias horas, consulta con tu médico. Si tienes una lesión o estás embarazada, pregunta antes de empezar.
     Fuente de las posturas: <a href="https://www.nationwidechildrens.org/family-resources-education/health-wellness-and-safety-resources/helping-hands/yoga-exercises-and-menstrual-cramps">Nationwide Children’s Hospital (EE. UU.)</a>. Los tiempos en segundos son orientativos.</p>
 </main>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
-import { aFecha, aTexto, deporte, diasEntre, historial, patrones, previstos, resumen, reglas, sumar } from './ciclo.js?v=10';
-import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=10';
-import { crearPdf } from './pdf.js?v=10';
+import { aFecha, aTexto, deporte, diasEntre, historial, pasarse, patrones, previstos, resumen, reglas, semana, sumar } from './ciclo.js?v=11';
+import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=11';
+import { crearPdf } from './pdf.js?v=11';
 import { sangrar } from './sangre.js';
-import { mascota } from './mascota.js?v=10';
-import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=10';
+import { mascota, ponerPasada } from './mascota.js?v=11';
+import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 const SINTOMAS = ['Todo bien', 'Cólicos', 'Dolor de cabeza', 'Cansancio', 'Hinchazón', 'Pecho sensible', 'Antojos', 'Irritable', 'Triste', 'Con energía'];
@@ -40,15 +40,27 @@ function apuntarRegla(dia) {
 }
 
 // ---------- Pestaña Hoy ----------
-// Tampi acompaña en la portada. Al tocarla, baila y dice otra cosa.
+// Tampi acompaña en la portada. Al tocarla, hace un truco al azar y dice otra cosa.
+const seHaPasado = () => pasarse(datos.consumo?.[hoy]);
+ponerPasada(seHaPasado());
+// Lo que dice si hoy se han apuntado más de 2 copas o más de 3 cigarrillos.
+const frasesPasada = () => {
+  const c = datos.consumo[hoy];
+  return [
+    ...(c.copas > 2 ? ['Uf, qué mareo… Bebe agua, come algo y no conduzcas.'] : []),
+    ...(c.tabaco > 3 ? ['Cof, cof… Me estoy poniendo color colilla. ¿Paramos por hoy?'] : []),
+    'Para los cólicos suele ir mejor beber menos alcohol y no fumar.',
+  ];
+};
 const tampiHoy = mascota($('tampi-hoy').querySelector('svg'));
 const OTRAS = ['¿Te duele la barriga? En Estirar te enseño unos ejercicios.', 'Apunta cómo te sientes y buscaré tus patrones.', '¿Vas a ir al médico? Descarga tu historial en PDF.'];
 let toque = 0;
 $('tampi-hoy').addEventListener('click', () => {
   const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
-  $('frase').textContent = [...OTRAS, frase(datos.perfil, r)][toque++ % 4];
+  const frases = seHaPasado() ? frasesPasada() : [...OTRAS, frase(datos.perfil, r)];
+  $('frase').textContent = frases[(seHaPasado() ? ++toque : toque++) % frases.length];
   tampiHoy.hablar(1500);
-  tampiHoy.bailar();
+  tampiHoy.tocar();
 });
 
 function pintarPortada(r) {
@@ -65,7 +77,7 @@ function pintarPortada(r) {
   $('cifra').textContent = cifra;
   $('cifra').classList.toggle('palabra', typeof cifra === 'string');
   $('despues').textContent = despues;
-  $('frase').textContent = frase(datos.perfil, r);
+  $('frase').textContent = seHaPasado() ? frasesPasada()[0] : frase(datos.perfil, r);
   tampiHoy.hacer(gesto(r));
   $('detalle').textContent = retraso && !r.conRegla
     ? `La esperábamos el ${largo(r.proxima)}. Unos días de diferencia son habituales.`
@@ -121,10 +133,19 @@ function pintarDia() {
     $('sintomas').replaceChildren(...orden.map((s) => nodo('button', '', s)));
   for (const b of $('sintomas').children)
     b.setAttribute('aria-pressed', !!datos.sintomas[elegido]?.includes(b.textContent));
+  const c = datos.consumo?.[elegido] ?? {};
+  for (const que of ['copas', 'tabaco']) {
+    $(que).textContent = c[que] ?? 0;
+    document.querySelector(`[data-que="${que}"][data-paso="-1"]`).disabled = !c[que];
+  }
+  const t = semana(datos.consumo, elegido);
+  $('semana-consumo').textContent = t.copas || t.tabaco
+    ? `En 7 días: ${t.copas} ${t.copas === 1 ? 'copa' : 'copas'} y ${t.tabaco} ${t.tabaco === 1 ? 'cigarrillo' : 'cigarrillos'}.` : '';
   $('ver-consejos').hidden = !datos.sintomas[elegido]?.includes('Cólicos');
 }
 
 function pintar() {
+  ponerPasada(seHaPasado());
   const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
   pintarPortada(r);
   pintarCalendario(r);
@@ -284,6 +305,17 @@ $('sintomas').addEventListener('click', (e) => {
   const nueva = lista.includes(s) ? lista.filter((x) => x !== s) : [...lista, s];
   if (nueva.length) datos.sintomas[elegido] = nueva;
   else delete datos.sintomas[elegido];
+  guardar();
+  pintar();
+});
+$('editor').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-que]');
+  if (!b) return;
+  const { que, paso } = b.dataset;
+  const c = { copas: 0, tabaco: 0, ...datos.consumo?.[elegido] };
+  c[que] = Math.min(99, Math.max(0, c[que] + Number(paso)));
+  datos.consumo = { ...datos.consumo, [elegido]: c };
+  if (!c.copas && !c.tabaco) delete datos.consumo[elegido];
   guardar();
   pintar();
 });

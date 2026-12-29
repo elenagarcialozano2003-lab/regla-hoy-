@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deporte, historial, patrones, previstos, reglas, resumen, sumar } from '../public/ciclo.js';
+import { deporte, historial, pasarse, semana, patrones, previstos, reglas, resumen, sumar } from '../public/ciclo.js';
 
 const regla = (inicio, n) => Array.from({ length: n }, (_, i) => sumar(inicio, i));
 
@@ -71,4 +71,11 @@ test('deporte: se ajusta a las molestias apuntadas', () => {
   assert.equal(d.suave, true);
   assert.equal(d.vuelta, null);
   assert.equal(deporte(['2026-11-20'], {}, '2026-12-29').proxima, null);
+});
+test('copas y tabaco: límites y suma de 7 días', () => {
+  assert.equal(pasarse(undefined), false);
+  assert.equal(pasarse({ copas: 2, tabaco: 3 }), false);
+  assert.equal(pasarse({ copas: 3, tabaco: 0 }), true);
+  assert.equal(pasarse({ copas: 0, tabaco: 4 }), true);
+  assert.deepEqual(semana({ '2026-12-29': { copas: 2, tabaco: 1 }, '2026-12-23': { copas: 1, tabaco: 0 }, '2026-12-22': { copas: 9, tabaco: 9 } }, '2026-12-29'), { copas: 3, tabaco: 1 });
 });
