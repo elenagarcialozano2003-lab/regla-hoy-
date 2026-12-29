@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Regla Hoy</title>
-<meta name="claude:search" content="Regla Hoy es un calendario menstrual sencillo con dos pestañas. En Hoy se ve cuántos días faltan para la próxima regla y se registran la regla y los síntomas; en Pregunta, una IA responde dudas sobre el ciclo. Period tracker, app de regla en rojo y rosa claro.">
+<meta name="claude:search" content="Regla Hoy es un calendario menstrual sencillo con tres pestañas. En Hoy se ve cuántos días faltan para la próxima regla y se registran la regla y los síntomas; en Historial, los ciclos anteriores y sus patrones; en Pregunta, una IA responde dudas sobre el ciclo. Period tracker, app de regla en rojo y rosa claro.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Tu regla, clara y sencilla: cuándo llega, qué has notado y respuestas a tus dudas.">
 <meta name="theme-color" content="#cf2137">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="iconos/icono-180.png">
-<link rel="stylesheet" href="estilos.css?v=4">
+<link rel="stylesheet" href="estilos.css?v=6">
 <style>
 /* La entrada lleva aquí su estilo para verse bien aunque el navegador guarde archivos antiguos.
    Una mini compresa se despliega, su gota crece hasta llenar la pantalla y aparece la página. */
@@ -68,10 +68,14 @@
   <nav role="tablist" aria-label="Secciones">
     <button role="tab" id="tab-hoy" aria-controls="hoy" aria-selected="true">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/></svg>Hoy</button>
+    <button role="tab" id="tab-historial" aria-controls="historial" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h15M4 12h9M4 18h12"/></svg>Historial</button>
     <button role="tab" id="tab-pregunta" aria-controls="pregunta" aria-selected="false" tabindex="-1">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Pregunta</button>
   </nav>
+  <button id="ver-perfil" aria-label="Tu perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg></button>
 </header>
+<div id="perfil" role="dialog" aria-modal="true" aria-labelledby="perfil-titulo" hidden></div>
 
 <main id="hoy" role="tabpanel" aria-labelledby="tab-hoy">
   <section class="portada" aria-live="polite">
@@ -80,6 +84,7 @@
       <div class="centro"><p id="antes"></p><p id="cifra"></p><p id="despues"></p></div>
     </div>
     <div id="acciones" class="acciones" hidden>
+      <p id="frase"></p>
       <p id="detalle"></p>
       <button id="registrar" class="principal"></button>
     </div>
@@ -109,16 +114,76 @@
         <button id="con-regla" class="regla-dia" aria-pressed="false"></button>
         <h3>¿Cómo te has sentido?</h3>
         <div id="sintomas" class="fichas"></div>
+        <button id="ver-consejos" class="enlace" hidden>Ver consejos para el dolor</button>
       </div>
       <p id="futuro" hidden>Este día aún no ha llegado. Podrás apuntarlo cuando toque.</p>
     </section>
   </div>
+  <div class="columnas consejos">
+    <section id="deporte" aria-labelledby="titulo-deporte">
+      <h2 id="titulo-deporte">Deporte</h2>
+      <p id="deporte-hoy" class="hoy-deporte"></p>
+      <p id="deporte-porque"></p>
+      <dl id="deporte-fechas"></dl>
+      <p>Tener la regla no obliga a dejar el deporte, y moverte puede aliviar los cólicos. Manda cómo te encuentres tú.</p>
+      <p class="nota-pie">Si el ejercicio intenso hace que la regla desaparezca o se vuelva irregular, consúltalo.
+        Fuente: <a href="https://womenshealth.gov/getting-active/physical-activity-menstrual-cycle">Office on Women’s Health (EE. UU.)</a>. Las fechas son un cálculo de la app.</p>
+    </section>
+    <section id="dolor" class="dia" aria-labelledby="titulo-dolor" tabindex="-1">
+      <h2 id="titulo-dolor">Si te duele la regla</h2>
+      <ul class="trucos">
+        <li><b>Calor en la barriga.</b> Una bolsa de agua caliente envuelta en un paño, o una ducha caliente. No te duermas con la manta eléctrica puesta.</li>
+        <li><b>Movimiento suave.</b> Caminar, nadar, yoga o bici tranquila.</li>
+        <li><b>Masaje.</b> Con las yemas de los dedos, en círculos, en la barriga y la espalda.</li>
+        <li><b>Descanso y relajación.</b> Duerme lo suficiente y evita el alcohol y el tabaco.</li>
+        <li><b>Un analgésico de farmacia.</b> Ibuprofeno o paracetamol, siguiendo el prospecto. Pregunta antes si tienes problemas de estómago, hígado o sangrado, alergia a la aspirina, o si puedes estar embarazada.</li>
+      </ul>
+      <h3>Pide cita médica si</h3>
+      <p>el dolor no te deja hacer tu vida normal, va a más, aparece fuera de la regla, al orinar, al ir al baño o en las relaciones, o sangras entre reglas.</p>
+      <h3>Busca atención urgente si</h3>
+      <p>el dolor es muy fuerte o repentino y no cede con analgésicos, tienes fiebre, o hay dolor intenso y puedes estar embarazada. En España, llama al 112.</p>
+      <p class="nota-pie">Información general. Fuentes: <a href="https://www.nhs.uk/symptoms/period-pain/">NHS</a> y <a href="https://www.medlineplus.gov/spanish/periodpain.html">MedlinePlus en español</a>.</p>
+    </section>
+  </div>
   <footer>
     <p>Las fechas son estimaciones a partir de lo que apuntas. No sirven como método anticonceptivo.</p>
-    <p>Tu calendario se guarda solo en este dispositivo.
+    <p>Tu calendario y tu perfil se guardan solo en este dispositivo.
       <button id="borrar" class="enlace">Borrar todos mis datos</button>
       <span id="confirmar" hidden>¿Seguro? No se puede deshacer. <button id="si" class="enlace">Sí, borrar</button> <button id="no" class="enlace">Cancelar</button></span></p>
   </footer>
+</main>
+
+<main id="historial" role="tabpanel" aria-labelledby="tab-historial" hidden>
+  <div class="hist">
+    <section>
+      <h2>Tus reglas</h2>
+      <p id="sin-reglas">Todavía no hay ninguna regla apuntada. Añade las que recuerdes y empezarás a ver tus patrones.</p>
+      <dl id="cifras"></dl>
+      <p class="clave" id="clave-ciclos"><span><i class="m regla"></i>Días de regla</span><span><i class="m resto"></i>Resto del ciclo</span></p>
+      <ol id="ciclos"></ol>
+      <p id="pista" class="nota-pie">Toca una regla para verla o corregirla en el calendario.</p>
+      <div id="descargar" hidden>
+        <button id="pdf" class="principal">Descargar en PDF</button>
+        <p id="pdf-aviso" class="nota-pie" role="status">Con tus reglas, patrones y síntomas, para guardarlo o llevarlo a una consulta.</p>
+      </div>
+    </section>
+    <div class="lateral">
+      <section class="dia">
+        <h2>Patrones</h2>
+        <ul id="patrones"></ul>
+        <p id="sin-patrones">Cuando tengas al menos cuatro reglas apuntadas, o repitas síntomas en varias, los patrones aparecerán aquí.</p>
+      </section>
+      <form id="pasada" class="dia">
+        <h2>Añadir una regla pasada</h2>
+        <div class="fechas">
+          <label>Primer día<input type="date" id="pasada-inicio" required></label>
+          <label>Último día<input type="date" id="pasada-fin" required></label>
+        </div>
+        <p id="pasada-aviso" role="status"></p>
+        <button class="principal">Añadir</button>
+      </form>
+    </div>
+  </div>
 </main>
 
 <main id="pregunta" role="tabpanel" aria-labelledby="tab-pregunta" hidden>
@@ -126,7 +191,7 @@
     <div id="bienvenida">
       <h2>Pregunta lo que quieras sobre tu regla</h2>
       <p>Responde una IA con información general. No sustituye a una consulta médica.</p>
-      <p id="sin-ia" hidden>La IA todavía no está conectada en esta versión. Mientras tanto, puedes usar el calendario en la pestaña Hoy.</p>
+      <p id="sin-ia" hidden>La IA todavía no está conectada en esta versión. Mientras tanto, en la pestaña Hoy tienes consejos para el dolor y para hacer deporte.</p>
       <div id="sugerencias"></div>
     </div>
   </div>
@@ -140,6 +205,6 @@
     <p>Tu pregunta se envía a la IA. No escribas tu nombre ni datos personales.</p>
   </form>
 </main>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

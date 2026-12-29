@@ -1,8 +1,11 @@
 # Regla Hoy
 
-Calendario menstrual sencillo para móvil y ordenador, con solo dos pestañas:
+Calendario menstrual sencillo para móvil y ordenador, con tres pestañas:
 
-- **Hoy**: cuántos días faltan para la próxima regla, calendario y registro de regla y síntomas.
+- **Hoy**: cuántos días faltan para la próxima regla, calendario y registro de regla y síntomas, qué días bajar el ritmo en el deporte y consejos para el dolor.
+- **Tu perfil**: unas preguntas la primera vez que se entra, para adaptar las frases, los cálculos y los consejos.
+- **PDF**: el historial se descarga desde su pestaña.
+- **Historial**: ciclos anteriores, duración y patrones que se repiten.
 - **Pregunta**: una IA (Claude) responde dudas sobre la regla y el ciclo.
 
 Es una aplicación web instalable: se abre en el navegador y se puede añadir a la pantalla de inicio. El calendario funciona sin conexión; la IA necesita internet.
