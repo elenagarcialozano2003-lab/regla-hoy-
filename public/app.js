@@ -1,4 +1,6 @@
-import { aFecha, aTexto, previstos, resumen, reglas, sumar } from './ciclo.js';
+import { aFecha, aTexto, deporte, diasEntre, historial, patrones, previstos, resumen, reglas, sumar } from './ciclo.js?v=6';
+import { abrirPerfil, frase, paraIA, supuestos } from './perfil.js?v=6';
+import { crearPdf } from './pdf.js?v=6';
 import { sangrar } from './sangre.js';
 import { preguntar, SIN_SERVIDOR } from './ia.js';
 
@@ -52,9 +54,10 @@ function pintarPortada(r) {
   $('cifra').textContent = cifra;
   $('cifra').classList.toggle('palabra', typeof cifra === 'string');
   $('despues').textContent = despues;
+  $('frase').textContent = frase(datos.perfil, r);
   $('detalle').textContent = retraso && !r.conRegla
     ? `La esperábamos el ${largo(r.proxima)}. Unos días de diferencia son habituales.`
-    : `Próxima: ${largo(r.proxima)}. ${r.ciclosMedidos ? `Tu ciclo medio es de ${r.ciclo} días.` : 'Calculado con un ciclo de 28 días hasta conocer el tuyo.'}`;
+    : `Próxima: ${largo(r.proxima)}. ${r.ciclosMedidos ? `Tu ciclo medio es de ${r.ciclo} días.` : datos.perfil?.ciclo ? 'Fecha aproximada, según lo que has contado en tu perfil.' : 'Calculado con un ciclo de 28 días hasta conocer el tuyo.'}`;
   $('registrar').textContent = r.conRegla ? 'Quitar la regla de hoy'
     : r.ultima.fin >= sumar(hoy, -7) ? 'Hoy sigo con la regla' : 'Me ha venido la regla';
 
@@ -99,23 +102,169 @@ function pintarDia() {
   const con = datos.regla.includes(elegido);
   $('con-regla').setAttribute('aria-pressed', con);
   $('con-regla').textContent = con ? 'Regla apuntada' : 'Apuntar regla';
+  // Lo que suele notar va primero.
+  const suyos = datos.perfil?.sintomas ?? [];
+  const orden = ['Todo bien', ...suyos, ...SINTOMAS.filter((s) => s !== 'Todo bien' && !suyos.includes(s))];
+  if ([...$('sintomas').children].map((b) => b.textContent).join() !== orden.join())
+    $('sintomas').replaceChildren(...orden.map((s) => nodo('button', '', s)));
   for (const b of $('sintomas').children)
     b.setAttribute('aria-pressed', !!datos.sintomas[elegido]?.includes(b.textContent));
+  $('ver-consejos').hidden = !datos.sintomas[elegido]?.includes('Cólicos');
 }
 
 function pintar() {
-  const r = resumen(datos.regla, hoy);
+  const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
   pintarPortada(r);
   pintarCalendario(r);
   pintarDia();
+  pintarDeporte();
+  pintarHistorial(r);
 }
 
+function pintarDeporte() {
+  const d = deporte(datos.regla, datos.sintomas, hoy, supuestos(datos.perfil));
+  const dia = (t) => formato(t, { day: 'numeric', month: 'long' });
+  $('deporte-hoy').textContent = !d ? 'Apunta tu regla para ver tus días'
+    : d.suave ? 'Hoy, mejor suave' : 'Hoy puedes entrenar a tu ritmo';
+  $('deporte-porque').textContent = !d ? 'Con tus fechas te diremos qué días bajar el ritmo y cuándo retomarlo.'
+    : d.molestia ? `Has apuntado ${d.molestia.toLowerCase()}. Prueba a caminar, estirar o hacer yoga, y descansa si lo necesitas.`
+    : d.suave ? 'Son los primeros días de tu regla. Si te apetece moverte, prueba a caminar, estirar o hacer yoga.'
+    : 'No has apuntado molestias hoy.';
+  const filas = [];
+  if (d?.vuelta) filas.push(['Volver a tu ritmo', `Desde el ${dia(d.vuelta)}`]);
+  if (d?.proxima) {
+    const { desde, hasta, vuelta } = d.proxima;
+    filas.push(['Próximos días para bajar el ritmo', desde === hasta ? dia(desde) : `Del ${dia(desde)} al ${dia(hasta)}`]);
+    filas.push(['Y volver a tu ritmo', `Desde el ${dia(vuelta)}`]);
+  }
+  $('deporte-fechas').replaceChildren(...filas.map(([t, v]) => {
+    const f = nodo('div');
+    f.append(nodo('dt', '', t), nodo('dd', '', v));
+    return f;
+  }));
+  if (d?.proxima) $('deporte-porque').textContent += d.personal
+    ? ' Las fechas salen de los días en que sueles apuntar molestias.'
+    : ` Las fechas cuentan ${d.suaves === 1 ? 'el primer día' : `los ${d.suaves} primeros días`} de regla${datos.perfil?.dolor ? ', según el dolor que has contado en tu perfil' : ''}. Se ajustarán a ti cuando apuntes síntomas.`;
+}
+
+// ---------- Pestaña Historial ----------
+function nodo(tipo, clase, texto) {
+  const e = document.createElement(tipo);
+  if (clase) e.className = clase;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+function pintarHistorial(r) {
+  const lista = historial(datos.regla, hoy);
+  const hay = lista.length > 0;
+  $('sin-reglas').hidden = hay;
+  $('cifras').hidden = $('clave-ciclos').hidden = $('ciclos').hidden = $('pista').hidden = $('descargar').hidden = !hay;
+  const cifras = hay ? [
+    ['Reglas apuntadas', lista.length],
+    ...(r.ciclosMedidos ? [['Ciclo medio', plural(r.ciclo)]] : []),
+    ...(lista.length > 1 ? [['Duración media', plural(r.duracion)]] : []),
+  ] : [];
+  $('cifras').replaceChildren(...cifras.map(([nombre, valor]) => {
+    const d = nodo('div');
+    d.append(nodo('dt', '', nombre), nodo('dd', '', valor));
+    return d;
+  }));
+  const dias = (x) => (x.hueco ? x.duracion : x.ciclo ?? x.enCurso);
+  const mayor = Math.max(...lista.map(dias), 28);
+  $('ciclos').replaceChildren(...lista.map((x) => {
+    const b = nodo('button');
+    b.dataset.dia = x.inicio;
+    const linea = nodo('span', 'linea');
+    const otroAno = x.inicio.slice(0, 4) !== hoy.slice(0, 4);
+    linea.append(
+      nodo('b', '', formato(x.inicio, { day: 'numeric', month: 'long', ...(otroAno && { year: 'numeric' }) })),
+      nodo('span', '', `Regla ${plural(x.duracion)} · ${x.hueco ? 'faltan meses por apuntar' : x.ciclo ? `ciclo ${plural(x.ciclo)}` : `en curso, día ${x.enCurso}`}`));
+    const barra = nodo('span', `barra${x.ciclo ? '' : ' abierta'}`);
+    barra.style.width = `${(Math.min(dias(x), mayor) / mayor) * 100}%`;
+    const roja = nodo('i');
+    roja.style.width = `${Math.min(1, x.duracion / dias(x)) * 100}%`;
+    barra.append(roja);
+    b.append(linea, barra);
+    const li = nodo('li');
+    li.append(b);
+    return li;
+  }));
+  const frases = patrones(datos.regla, datos.sintomas, hoy);
+  $('sin-patrones').hidden = frases.length > 0;
+  $('patrones').replaceChildren(...frases.map((f) => nodo('li', '', f)));
+}
+$('ciclos').addEventListener('click', (e) => {
+  const dia = e.target.closest('button')?.dataset.dia;
+  if (!dia) return;
+  elegido = dia;
+  mes = dia.slice(0, 7);
+  pintar();
+  ir('hoy');
+  document.querySelector('.calendario').scrollIntoView();
+});
+$('pasada-inicio').addEventListener('change', () => { $('pasada-fin').min = $('pasada-inicio').value; });
+$('pasada').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const inicio = $('pasada-inicio').value, fin = $('pasada-fin').value;
+  const error = !inicio || !fin ? 'Pon las dos fechas.'
+    : fin > hoy ? 'Esa fecha todavía no ha llegado.'
+    : fin < inicio ? 'El último día no puede ser anterior al primero.'
+    : diasEntre(inicio, fin) > 14 ? 'Son más de 15 días. Revisa las fechas.' : '';
+  if (error) { $('pasada-aviso').textContent = error; return; }
+  const nuevos = Array.from({ length: diasEntre(inicio, fin) + 1 }, (_, i) => sumar(inicio, i));
+  datos.regla = [...new Set([...datos.regla, ...nuevos])].sort();
+  guardar();
+  pintar();
+  $('pasada').reset();
+  $('pasada-fin').min = '';
+  $('pasada-aviso').textContent = `Añadida la regla del ${formato(inicio, { day: 'numeric', month: 'long' })}.`;
+});
+
+$('pdf').addEventListener('click', async () => {
+  const lista = historial(datos.regla, hoy);
+  const r = resumen(datos.regla, hoy);
+  const fecha = (t) => formato(t, { day: 'numeric', month: 'short', year: 'numeric' });
+  const bytes = crearPdf({
+    subtitulo: `${datos.perfil?.nombre ? `${datos.perfil.nombre} · ` : ''}Creado el ${formato(hoy, { day: 'numeric', month: 'long', year: 'numeric' })}`,
+    cifras: [
+      ['Reglas apuntadas', String(lista.length)],
+      ['Ciclo medio', r.ciclosMedidos ? plural(r.ciclo) : 'Faltan datos'],
+      ['Duración media', lista.length > 1 ? plural(r.duracion) : 'Faltan datos'],
+    ],
+    reglas: lista.map((x) => {
+      const suyos = new Set();
+      for (let i = 0; i < x.duracion; i++) for (const s of datos.sintomas[sumar(x.inicio, i)] ?? []) suyos.add(s);
+      return [fecha(x.inicio), fecha(x.fin), plural(x.duracion), x.hueco ? 'Sin datos' : x.ciclo ? plural(x.ciclo) : 'En curso', [...suyos].join(', ') || '-'];
+    }),
+    patrones: patrones(datos.regla, datos.sintomas, hoy),
+    sintomas: Object.entries(datos.sintomas).filter(([d]) => d <= hoy).sort().reverse().map(([d, s]) => [fecha(d), s.join(', ')]),
+    nota: 'Creado con Regla Hoy a partir de lo que ha apuntado la persona. No es un informe médico ni sirve como método anticonceptivo.',
+  });
+  const nombre = `historial-reglas-${hoy}.pdf`;
+  try {
+    if (window.claude?.use) {
+      const descargas = await window.claude.use('downloads');
+      if (!descargas) throw new Error('sin descargas');
+      await descargas.save({ filename: nombre, data: new Blob([bytes], { type: 'application/pdf' }) });
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      a.download = nombre;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    $('pdf-aviso').textContent = 'Listo. Busca el PDF en tus descargas.';
+  } catch {
+    $('pdf-aviso').textContent = 'No se ha podido descargar. Inténtalo de nuevo.';
+  }
+});
+
 $('semana').innerHTML = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => `<span>${d}</span>`).join('');
-$('sintomas').innerHTML = SINTOMAS.map((s) => `<button aria-pressed="false">${s}</button>`).join('');
-$('primera').max = hoy;
+$('primera').max = $('pasada-inicio').max = $('pasada-fin').max = hoy;
 
 $('registrar').addEventListener('click', () => apuntarRegla(hoy));
 $('con-regla').addEventListener('click', () => apuntarRegla(elegido));
+$('ver-consejos').addEventListener('click', () => { $('dolor').scrollIntoView(); $('dolor').focus({ preventScroll: true }); });
 $('sintomas').addEventListener('click', (e) => {
   const s = e.target.closest('button')?.textContent;
   if (!s) return;
@@ -143,9 +292,10 @@ $('inicio').addEventListener('submit', (e) => {
   if (dia && dia <= hoy) alternarRegla(dia);
 });
 $('ejemplo').addEventListener('click', () => {
-  datos = { regla: [], sintomas: {} };
+  datos = { ...datos, regla: [], sintomas: {} };
   for (const inicio of [-103, -74, -47, -18]) for (let i = 0; i < 5; i++) datos.regla.push(sumar(hoy, inicio + i));
-  datos.sintomas[sumar(hoy, -18)] = ['Cólicos', 'Cansancio'];
+  for (const inicio of [-103, -74, -18]) datos.sintomas[sumar(hoy, inicio)] = ['Cólicos', 'Cansancio'];
+  for (const antes of [-76, -49, -20]) datos.sintomas[sumar(hoy, antes)] = ['Irritable'];
   datos.sintomas[sumar(hoy, -2)] = ['Con energía'];
   guardar();
   pintar();
@@ -190,14 +340,15 @@ function burbuja(tipo, texto) {
 }
 
 function misDatos() {
-  const r = resumen(datos.regla, hoy);
-  if (!r) return `Hoy es ${hoy}. Todavía no ha registrado ninguna regla.`;
+  const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
+  if (!r) return [`Hoy es ${hoy}. Todavía no ha registrado ninguna regla.`, paraIA(datos.perfil)].filter(Boolean).join('\n');
   const sintomas = Object.entries(datos.sintomas).sort().slice(-8).map(([d, s]) => `${d}: ${s.join(', ')}`);
   return [
     `Hoy es ${hoy}, día ${r.dia} del ciclo. ${r.conRegla ? 'Hoy tiene la regla.' : ''}`,
     `Inicio de las últimas reglas: ${reglas(datos.regla).slice(-6).map((x) => x.inicio).join(', ')}.`,
     `Ciclo ${r.ciclosMedidos ? 'medio' : 'supuesto (faltan datos)'}: ${r.ciclo} días. Próxima regla estimada: ${r.proxima}.`,
     sintomas.length ? `Síntomas recientes: ${sintomas.join('; ')}.` : '',
+    paraIA(datos.perfil),
   ].filter(Boolean).join('\n');
 }
 
@@ -242,8 +393,37 @@ $('texto').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar($('texto').value); }
 });
 
+// ---------- Perfil ----------
+function mostrarPerfil(ver) {
+  const resto = [document.querySelector('header'), ...document.querySelectorAll('main')];
+  const cerrar = () => {
+    if (!datos.perfil) { datos.sinPerfil = true; guardar(); }
+    $('perfil').hidden = true;
+    for (const e of resto) e.inert = false;
+    $('ver-perfil').focus({ focusVisible: false });
+    pintar();
+  };
+  $('perfil').hidden = false;
+  for (const e of resto) e.inert = true;
+  $('perfil').onkeydown = (e) => { if (e.key === 'Escape') cerrar(); };
+  abrirPerfil({
+    caja: $('perfil'), perfil: datos.perfil, hoy, conReglas: datos.regla.length > 0, ver, cerrar,
+    guardar({ ultima, ...perfil }) {
+      datos.perfil = perfil;
+      if (ultima) {
+        // Apunta la última regla con la duración que ha contado, sin pasar de hoy.
+        for (let i = 0; i < (perfil.duracion ?? 1); i++) if (sumar(ultima, i) <= hoy) datos.regla.push(sumar(ultima, i));
+        datos.regla = [...new Set(datos.regla)].sort();
+      }
+      guardar();
+      pintar();
+    },
+  });
+}
+$('ver-perfil').addEventListener('click', () => mostrarPerfil(true));
+
 // ---------- Pestañas ----------
-const pestanas = ['hoy', 'pregunta'];
+const pestanas = ['hoy', 'historial', 'pregunta'];
 function abrir(nombre, foco) {
   for (const p of pestanas) {
     const activa = p === nombre;
@@ -253,13 +433,20 @@ function abrir(nombre, foco) {
     if (activa && foco) $(`tab-${p}`).focus();
   }
 }
+function ir(p) {
+  history.replaceState(null, '', `#${p}`);
+  abrir(p);
+}
 for (const p of pestanas) {
-  $(`tab-${p}`).addEventListener('click', () => { history.replaceState(null, '', `#${p}`); abrir(p); });
+  $(`tab-${p}`).addEventListener('click', () => ir(p));
   $(`tab-${p}`).addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') abrir(pestanas.find((x) => x !== p), true);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const paso = e.key === 'ArrowRight' ? 1 : -1;
+      abrir(pestanas[(pestanas.indexOf(p) + paso + pestanas.length) % pestanas.length], true);
+    }
   });
 }
-const segunDireccion = () => abrir(location.hash === '#pregunta' ? 'pregunta' : 'hoy');
+const segunDireccion = () => abrir(pestanas.find((p) => location.hash === `#${p}`) ?? 'hoy');
 addEventListener('hashchange', segunDireccion);
 
 // Si la app sigue abierta al cambiar de día, se pone al día sola.
@@ -267,7 +454,7 @@ document.addEventListener('visibilitychange', () => {
   const ahora = aTexto(new Date());
   if (document.hidden || ahora === hoy) return;
   if (elegido === hoy) { elegido = ahora; mes = ahora.slice(0, 7); }
-  hoy = $('primera').max = ahora;
+  hoy = $('primera').max = $('pasada-inicio').max = $('pasada-fin').max = ahora;
   pintar();
 });
 
@@ -281,4 +468,6 @@ if (SIN_SERVIDOR) {
 }
 segunDireccion();
 pintar();
+// Solo la primera vez: queda debajo de la entrada y aparece cuando esta se va.
+if (!datos.perfil && !datos.sinPerfil) mostrarPerfil();
 if (!window.claude && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
