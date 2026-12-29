@@ -110,3 +110,29 @@ textarea::placeholder{color:var(--suave);opacity:1}
   .acciones{justify-items:start;text-align:left}
 }
 @media(min-width:860px){.columnas{grid-template-columns:1.1fr 1fr;gap:56px;padding-block:44px}}
+
+/* Entrada: una compresa que se desdobla */
+#entrada{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#cf2137;cursor:pointer;animation:irse .45s 2.35s ease-in forwards}
+.compresa{position:relative;width:220px;height:462px;perspective:1100px;animation:asomar .35s ease-out both}
+.compresa svg{stroke:none;display:block;width:100%;height:100%}
+.compresa>svg{position:absolute;width:0;height:0}
+.tramo{position:absolute;left:0;width:220px;height:154px;transform-style:preserve-3d}
+.tramo svg{backface-visibility:hidden;position:absolute;inset:0}
+/* Reverso: el envoltorio rosa que se ve mientras está doblada */
+.tramo b{position:absolute;inset:0 50px;background:#ffb3b1;backface-visibility:hidden;transform:rotateX(180deg)}
+.tramo b::after{content:"";position:absolute;inset:22px 34px;border-radius:8px;background:#ffcfcd}
+.medio{top:154px}
+.abajo{top:308px;transform-origin:top;animation:desdoblar-abajo .7s .95s cubic-bezier(.3,.1,.2,1.15) both}
+.arriba{top:0;transform-origin:bottom;animation:desdoblar-arriba .7s .4s cubic-bezier(.3,.1,.2,1.15) both}
+.abajo b{border-radius:60px 60px 0 0/70px 70px 0 0}
+.arriba b{border-radius:0 0 60px 60px/0 0 70px 70px}
+.ala{position:absolute;top:172px;width:46px;height:118px;background:#fff;animation:abrir-ala .4s 1.6s cubic-bezier(.3,.1,.2,1.4) both}
+.ala.izq{right:calc(50% + 56px);border-radius:26px 0 0 26px/36px 0 0 36px;transform-origin:right}
+.ala.der{left:calc(50% + 56px);border-radius:0 26px 26px 0/0 36px 36px 0;transform-origin:left}
+@keyframes asomar{from{transform:scale(.6);opacity:0}}
+@keyframes desdoblar-arriba{from{transform:translateZ(2px) rotateX(-179deg)}}
+@keyframes desdoblar-abajo{from{transform:translateZ(1px) rotateX(179deg)}}
+@keyframes abrir-ala{from{transform:scaleX(0)}}
+@keyframes irse{to{transform:translateY(-100%);visibility:hidden}}
+.sangre{position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#entrada{display:none}}

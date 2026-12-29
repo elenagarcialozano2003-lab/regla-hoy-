@@ -1,4 +1,5 @@
 import { aFecha, aTexto, previstos, resumen, reglas, sumar } from './ciclo.js';
+import { sangrar } from './sangre.js';
 import { preguntar, SIN_SERVIDOR } from './ia.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,6 +30,11 @@ function alternarRegla(dia) {
   datos.regla = datos.regla.includes(dia) ? datos.regla.filter((d) => d !== dia) : [...datos.regla, dia].sort();
   guardar();
   pintar();
+}
+// Como alternarRegla, pero si con ese día empieza una regla nueva, cae la sangre.
+function apuntarRegla(dia) {
+  alternarRegla(dia);
+  if (reglas(datos.regla).some((r) => r.inicio === dia)) sangrar();
 }
 
 // ---------- Pestaña Hoy ----------
@@ -108,8 +114,8 @@ $('semana').innerHTML = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => `<span>${
 $('sintomas').innerHTML = SINTOMAS.map((s) => `<button aria-pressed="false">${s}</button>`).join('');
 $('primera').max = hoy;
 
-$('registrar').addEventListener('click', () => alternarRegla(hoy));
-$('con-regla').addEventListener('click', () => alternarRegla(elegido));
+$('registrar').addEventListener('click', () => apuntarRegla(hoy));
+$('con-regla').addEventListener('click', () => apuntarRegla(elegido));
 $('sintomas').addEventListener('click', (e) => {
   const s = e.target.closest('button')?.textContent;
   if (!s) return;
@@ -264,6 +270,10 @@ document.addEventListener('visibilitychange', () => {
   hoy = $('primera').max = ahora;
   pintar();
 });
+
+// La entrada se va sola; un toque la salta.
+$('entrada').addEventListener('click', () => $('entrada').remove());
+$('entrada').addEventListener('animationend', (e) => e.animationName === 'irse' && $('entrada').remove());
 
 if (SIN_SERVIDOR) {
   $('sin-ia').hidden = false;
