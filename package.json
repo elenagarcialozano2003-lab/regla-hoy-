@@ -1,0 +1,15 @@
+{
+  "name": "regla-hoy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Calendario menstrual sencillo con una IA que responde preguntas",
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node servidor.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  }
+}
