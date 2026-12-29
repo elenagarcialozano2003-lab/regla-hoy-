@@ -1,4 +1,5 @@
 // Tampi, la mascota: un tampón gigante que sonríe. Se dibuja a partir de posturas
+import { callar, sonar } from './musica.js?v=12';
 // (puntos del cuerpo, brazos y piernas) y se mueve pasando de una a otra.
 //   c: cuerpo [cola x,y · curva x,y · cabeza x,y]   cara: [giro, altura en el cuerpo de 0 a 1]
 //   b: brazos y p: piernas, cada uno [inicio, codo o rodilla, final]
@@ -322,6 +323,7 @@ export function mascota(svg, escena = 'tranquila') {
       clearTimeout(fin);
       const truco = m.mal ? 'hipo' : siguiente();
       poner(truco);
+      sonar(truco);
       m.desde = performance.now();
       fin = setTimeout(() => { fin = 0; poner(reposo()); }, TRUCOS[truco].dura * 1000);
     },
@@ -332,6 +334,7 @@ export function mascota(svg, escena = 'tranquila') {
     for (const [k, v] of Object.entries({ '--piel': '#c2a888', '--estria': '#a3866a', '--moflete': '#e2525a' })) pasada ? svg.style.setProperty(k, v) : svg.style.removeProperty(k);
     m.manchas.style.display = pasada ? '' : 'none';
     m.boca.style.fill = pasada ? 'none' : '';
+    if (fin) callar();
     clearTimeout(fin);
     fin = 0;
     poner(reposo());
