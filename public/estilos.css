@@ -147,7 +147,7 @@ a{color:inherit;text-underline-offset:3px}
 .tampi{-webkit-tap-highlight-color:transparent;user-select:none;stroke:none;overflow:visible;stroke-width:0;flex:none}
 .bocadillo{position:relative;background:#fff;color:#35090f;border-radius:20px;padding:16px 18px;text-align:left}
 .bocadillo::before{content:"";position:absolute;left:-9px;top:calc(50% - 11px);width:22px;height:22px;background:inherit;border-radius:3px;transform:rotate(45deg)}
-#tampi-hoy{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:20px;width:100%}
+#tampi-hoy{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:32px;width:100%}
 #tampi-hoy svg{width:100%}
 #frase{font:700 19px/1.25 Gabarito,sans-serif}
 .habla{display:grid;grid-template-columns:clamp(84px,24vw,140px) 1fr;align-items:center;gap:22px}
