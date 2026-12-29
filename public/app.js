@@ -1,10 +1,10 @@
-import { aFecha, aTexto, deporte, diasEntre, historial, pasarse, patrones, previstos, resumen, reglas, semana, sumar } from './ciclo.js?v=12';
-import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=12';
-import { crearPdf } from './pdf.js?v=12';
+import { aFecha, aTexto, deporte, diasEntre, historial, pasarse, patrones, previstos, resumen, reglas, semana, sumar } from './ciclo.js?v=13';
+import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=13';
+import { crearPdf } from './pdf.js?v=13';
 import { sangrar } from './sangre.js';
-import { mascota, ponerPasada } from './mascota.js?v=12';
-import { silenciar } from './musica.js?v=12';
-import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=12';
+import { mascota, ponerPasada } from './mascota.js?v=13';
+import { elegirMusica, musicas, sonar } from './musica.js?v=13';
+import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=13';
 
 const $ = (id) => document.getElementById(id);
 const SINTOMAS = ['Todo bien', 'Cólicos', 'Dolor de cabeza', 'Cansancio', 'Hinchazón', 'Pecho sensible', 'Antojos', 'Irritable', 'Triste', 'Con energía'];
@@ -63,14 +63,34 @@ $('tampi-hoy').addEventListener('click', (e) => {
   tampiHoy.hablar(1500);
   if (!e.target.closest('svg')) tampiHoy.tocar(); // el dibujo ya responde solo
 });
+// La nota musical abre un menú para elegir la música; al elegir, suena un trozo.
+const musica = () => datos.musica ?? (datos.sinMusica ? 'nada' : 'reggaeton');
+$('musicas').innerHTML = musicas.map(([clave, nombre]) => `<label><input type="radio" name="musica" value="${clave}"><span>${nombre}</span></label>`).join('');
 function pintarMusica() {
-  silenciar(!!datos.sinMusica);
-  $('musica').setAttribute('aria-pressed', !datos.sinMusica);
+  elegirMusica(musica());
+  $('musica').classList.toggle('callada', musica() === 'nada');
+  document.querySelector(`[name="musica"][value="${musica()}"]`).checked = true;
 }
+const abrirMusica = (si) => {
+  $('menu-musica').hidden = !si;
+  $('musica').setAttribute('aria-expanded', si);
+};
 $('musica').addEventListener('click', () => {
-  datos.sinMusica = !datos.sinMusica;
+  abrirMusica($('menu-musica').hidden);
+  if (!$('menu-musica').hidden) document.querySelector('[name="musica"]:checked').focus({ focusVisible: false });
+});
+$('musicas').addEventListener('change', (e) => {
+  datos.musica = e.target.value;
+  delete datos.sinMusica;
   guardar();
   pintarMusica();
+  sonar('baile', 7);
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('#menu-musica,#musica')) abrirMusica(false); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || $('menu-musica').hidden) return;
+  abrirMusica(false);
+  $('musica').focus();
 });
 
 function pintarPortada(r) {

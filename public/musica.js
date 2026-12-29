@@ -115,10 +115,68 @@ const MELODIAS = {
 };
 export const melodias = Object.keys(MELODIAS);
 
-/** Escribe una melodía en un contexto de audio. */
-export function componer(ctx, out, nombre, t0 = 0) { MELODIAS[nombre]?.(banda(ctx, out, t0)); }
+// Estilos: canciones de cuatro compases que siguen donde se quedaron en el toque anterior.
+// `paso` es lo que dura una semicorchea; `toca` pone las notas del paso s (0 a 15) del compás c (0 a 3).
+const ACORDES = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+const ESTILOS = {
+  // De reventón: dembow rápido, bajo que retumba, palmas, bocina de discoteca y redoble antes de volver a empezar.
+  reggaeton: { nombre: 'Reguetón de reventón', volumen: 0.7, paso: 60 / 104 / 4, toca(b, t, s, c) {
+    const [r, m, q] = ACORDES[c], sube = c === 3 && s >= 8;
+    if (s % 4 === 0) b.bombo(t, 0.85);
+    if ([3, 6, 11, 14].includes(s)) { b.caja(t, 0.34); b.soplo(t, 0.11, 0.2, 'bandpass', 1500); }
+    if (sube) b.caja(t, 0.08 + (s - 8) * 0.025);
+    b.plato(t, s % 4 === 2 ? 0.11 : 0.04, s % 4 === 2 ? 0.1 : 0.04);
+    if ([0, 3, 6, 8, 11, 14].includes(s)) { b.nota(t, r - 24, 0.26, 0.42, 'sine', s === 14 ? r - 17 : r - 24); b.nota(t, r - 12, 0.16, 0.1, 'sawtooth'); }
+    if ([3, 6, 11, 14].includes(s)) for (const n of [r, m, q]) b.nota(t, n + 12, 0.11, 0.055, 'sawtooth');
+    // Bocina: tres toques cortos y uno largo.
+    if (c === 0 && [0, 2, 4, 6].includes(s)) for (const n of [69, 69.2, 76]) b.nota(t, n, s === 6 ? 0.5 : 0.12, 0.07, 'sawtooth', s === 6 ? n - 1 : n);
+    const n = [{ 8: 81, 10: 81, 11: 79, 14: 76 }, { 0: 77, 3: 77, 6: 76, 8: 77, 11: 81, 14: 77 }, { 0: 79, 3: 79, 6: 76, 8: 79, 11: 84, 14: 79 }, { 0: 83, 3: 83, 6: 79, 8: 83, 10: 83, 12: 86, 14: 88 }][c][s];
+    if (n) { b.nota(t, n, 0.16, 0.09, 'square'); b.campana(t, n, 0.1); }
+  } },
+  disco: { nombre: 'Disco', volumen: 0.8, paso: 60 / 118 / 4, toca(b, t, s, c) {
+    const r = [45, 50, 43, 48][c], tercera = [3, 3, 4, 4][c];
+    if (s % 4 === 0) b.bombo(t, 0.6);
+    if (s % 8 === 4) b.caja(t, 0.28);
+    b.plato(t, s % 4 === 2 ? 0.12 : 0.03, s % 4 === 2 ? 0.14 : 0.04);
+    if (s % 2 === 0) b.nota(t, r + (s % 4 ? 12 : 0) + (s === 14 ? -2 : 0), 0.14, 0.3);
+    if ([3, 6, 11].includes(s)) for (const n of [12, 12 + tercera, 19]) b.nota(t, r + n + 12, 0.1, 0.05, 'sawtooth');
+    const n = [{ 0: 81, 4: 79, 6: 76, 10: 79, 12: 81 }, { 0: 77, 4: 81, 8: 79, 12: 77 }, { 0: 74, 4: 79, 6: 78, 10: 74, 12: 71 }, { 0: 76, 4: 79, 8: 84, 14: 83 }][c][s];
+    if (n) b.nota(t, n, 0.3, 0.12, 'triangle', n, 0.03);
+  } },
+  techno: { nombre: 'Techno', volumen: 0.75, paso: 60 / 130 / 4, toca(b, t, s, c) {
+    if (s % 4 === 0) b.bombo(t, 0.75); else b.nota(t, 33 + (c === 3 ? 3 : 0), 0.1, 0.3);
+    if (s % 4 === 2) b.plato(t, 0.13, 0.08);
+    if (s % 8 === 4) b.soplo(t, 0.12, 0.16, 'bandpass', 1800);
+    const n = [57, 0, 69, 57, 0, 60, 57, 0, 68, 0, 57, 64, 0, 57, 60, 0][(s + c * 3) % 16];
+    if (n) b.nota(t, n, 0.09, 0.08, 'square');
+    if (s === 0 && c % 2 === 0) for (const k of [69, 72, 76]) b.nota(t, k, 0.35, 0.07, 'sawtooth');
+  } },
+  lofi: { nombre: 'Lo-fi tranquilo', volumen: 1.15, paso: 60 / 82 / 4, toca(b, t, s, c) {
+    const swing = s % 4 === 2 ? 0.04 : 0;
+    if (s === 0 || s === 7 || s === 10) b.nota(t, 45, 0.2, 0.4, 'sine', 26);
+    if (s % 8 === 4) b.soplo(t, 0.14, 0.16, 'bandpass', 1300);
+    if (s % 2 === 0) b.plato(t + swing, 0.035);
+    if (s === 0) {
+      b.soplo(t, 60 / 82 * 4, 0.012, 'highpass', 3000, 3000, 0.2);
+      for (const n of [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]][c]) b.nota(t, n, 2.4, 0.09, 'triangle', n, 0.03);
+      b.nota(t, [41, 40, 38, 36][c], 1.2, 0.25, 'sine');
+    }
+    const n = [{ 2: 76, 6: 72, 10: 69 }, { 4: 74, 6: 71, 11: 67 }, { 2: 72, 6: 69, 8: 65, 14: 67 }, { 4: 71, 10: 67 }][c][s];
+    if (n) b.campana(t + swing, n, 0.13);
+  } },
+};
+/** Opciones del menú: [clave, nombre]. «tampi» es una melodía distinta para cada animación. */
+export const musicas = [...Object.entries(ESTILOS).map(([k, e]) => [k, e.nombre]), ['tampi', 'Una para cada animación'], ['nada', 'Sin música']];
 
-let ctx, sonando, silencio = false;
+/** Escribe la música en un contexto de audio: `dura` segundos de un estilo desde un compás, o la melodía del truco. */
+export function componer(ctx, out, musica, truco, dura = 4, t0 = 0, compas = 0) {
+  const b = banda(ctx, out, t0), e = ESTILOS[musica];
+  // Con el hipo suena siempre la tuba.
+  if (!e || truco === 'hipo') { MELODIAS[truco]?.(b); return; }
+  for (let i = 0; i * e.paso < dura - 0.05; i++) e.toca(b, i * e.paso, i % 16, (compas + Math.floor(i / 16)) % 4);
+}
+
+let ctx, sonando, elegida = 'reggaeton', compas = 0;
 
 export function callar() {
   if (!sonando) return;
@@ -128,25 +186,34 @@ export function callar() {
   g.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
   setTimeout(() => g.disconnect(), 200);
 }
-export function silenciar(si) {
-  silencio = si;
-  if (si) callar();
+export function elegirMusica(cual) {
+  if (cual === elegida) return;
+  elegida = cual;
+  compas = 0;
+  callar();
 }
 /** Hay que llamarla desde un toque: los navegadores no dejan sonar nada antes. */
-export function sonar(nombre) {
+export function sonar(truco = 'baile', dura = 4) {
   callar();
   const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-  if (silencio || !Audio) return;
+  if (elegida === 'nada' || !Audio) return;
   try {
     // Convive con la música que ya esté puesta en el móvil.
     if (navigator.audioSession) navigator.audioSession.type = 'ambient';
     ctx ??= new Audio();
     if (ctx.state !== 'running') ctx.resume()?.catch?.(() => {});
+    const e = truco === 'hipo' ? null : ESTILOS[elegida], t0 = ctx.currentTime + 0.04;
     sonando = ctx.createGain();
-    sonando.gain.value = nombre === 'baile' ? 0.65 : 1.1; // el bajo del drill ya suena más fuerte
+    const v = e?.volumen ?? (truco === 'baile' ? 0.65 : 1.1); // el bajo del drill ya suena más fuerte
+    sonando.gain.setValueAtTime(v, ctx.currentTime);
+    if (e) {
+      sonando.gain.setValueAtTime(v, t0 + dura - 0.35);
+      sonando.gain.linearRampToValueAtTime(0, t0 + dura);
+    }
     const tope = ctx.createDynamicsCompressor();
     sonando.connect(tope).connect(ctx.destination);
-    componer(ctx, sonando, nombre, ctx.currentTime + 0.04);
+    componer(ctx, sonando, elegida, truco, dura, t0, compas);
+    if (e) compas = (compas + Math.max(1, Math.round(dura / (e.paso * 16)))) % 4;
   } catch { sonando = null; /* sin sonido, la animación sigue */ }
 }
 globalThis.document?.addEventListener('visibilitychange', () => { if (document.hidden) callar(); });
