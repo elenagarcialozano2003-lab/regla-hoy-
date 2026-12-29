@@ -23,20 +23,25 @@ const ESCENAS = {
   fiesta: [[subir(ARRIBA, 16), 0.28, 0], [con({ ...ARRIBA, c: [100, 184, 100, 126, 100, 72] }), 0.28, 0.05]],
 };
 
-// Baile drill: rebota, cambia de pierna y lleva los brazos de un lado a otro. Las manos se agitan aparte.
-const PLANTADA = [[88, 200, 87, 214, 84, 230], [112, 200, 113, 214, 116, 230]];
-const paso = (lado, alto) => {
-  const x = (v) => (lado < 0 ? 200 - v : v);
-  const giro = (l) => l.map((v, i) => (i % 2 ? v : x(v)));
-  const brazos = [giro([130, 126, 166, 118, 160, 78]), giro([70, 130, 40, 142, 58, 112])];
-  const piernas = [giro([112, 200, 134, 204, 138, 218]), giro([88, 200, 84, 214, 80, 230])];
-  const p = con({ c: [x(98), 180, x(106), 122, x(112), 66], cara: [lado * 7, 0.72], b: lado < 0 ? brazos : brazos.reverse(), p: lado < 0 ? piernas : piernas.reverse() });
-  return alto ? subir(p, alto) : p;
-};
-const AGACHADA = con({ c: [100, 186, 100, 130, 100, 78], b: [[70, 134, 36, 138, 46, 104], [130, 134, 164, 138, 154, 104]], p: PLANTADA });
-ESCENAS.drill = [[paso(1, 10), 0.2, 0], [AGACHADA, 0.17, 0], [paso(-1, 10), 0.2, 0], [AGACHADA, 0.17, 0],
-  [paso(1, 10), 0.2, 0], [paso(1, 0), 0.14, 0], [paso(1, 12), 0.14, 0], [AGACHADA, 0.17, 0],
-  [paso(-1, 10), 0.2, 0], [paso(-1, 0), 0.14, 0], [paso(-1, 12), 0.14, 0], [AGACHADA, 0.17, 0]];
+// Baile: los pies no se mueven. Los dos puños van juntos de un lado a otro a la altura del pecho,
+// un brazo estirado y el otro cruzado, y las rodillas se doblan en cada lado.
+const LADO = 0.45; // segundos de un lado al otro
+const DENTRO = [128, 124, 156, 158, 92, 130], CENTRO = [131, 124, 166, 150, 128, 126], FUERA = [134, 124, 156, 140, 178, 118];
+const espejo = (l) => l.map((v, i) => (i % 2 ? v : 200 - v));
+function baile(s) {
+  // k va de -1 (izquierda) a 1 (derecha), con una pausa corta en cada lado.
+  const k = Math.tanh(1.7 * Math.sin((s / LADO) * Math.PI)) / Math.tanh(1.7);
+  const baja = 9 * k * k;
+  const brazo = (t) => CENTRO.map((v, i) => v + ((FUERA[i] - DENTRO[i]) / 2) * t + ((FUERA[i] + DENTRO[i]) / 2 - v) * t * t);
+  const mover = (l) => l.map((v, i) => (i % 2 ? v + baja : v + 5 * k));
+  return [
+    [100 - 3 * k, 176 + baja, 100 + 3 * k, 120 + baja, 100 + 8 * k, 60 + baja],
+    [6 * k, 0.72],
+    [mover(espejo(brazo(-k))), mover(brazo(k))],
+    [[88 - 3 * k, 198 + baja, 80 - baja * 0.8, 212, 80, 230], [112 - 3 * k, 198 + baja, 120 + baja * 0.8, 212, 120, 230]],
+  ];
+}
+ESCENAS.baile = baile;
 
 const brazoGato = [[188, 122, 190, 146, 188, 164], [204, 122, 208, 146, 206, 164]];
 const pataGato = [[102, 122, 106, 162, 66, 165], [114, 122, 120, 162, 80, 165]];
@@ -78,6 +83,7 @@ const partes = (p) => [p.c, p.cara, p.b, p.p];
 /** La postura de una escena en un segundo dado. */
 export function postura(escena, s) {
   const pasos = ESCENAS[escena];
+  if (typeof pasos === 'function') return pasos(s);
   let t = s % pasos.reduce((n, [, ir, estar]) => n + ir + estar, 0);
   for (let i = 0; i < pasos.length; i++) {
     const [p, ir, estar] = pasos[i];
@@ -96,12 +102,9 @@ let reloj = 0;
 function dibujar(m, ahora) {
   const s = (ahora - m.desde) / 1000;
   const parado = quieta();
-  let [c, cara, b, p] = parado ? partes(ESCENAS[m.escena][m.ejercicio ? 1 : 0][0]) : postura(m.escena, s);
+  let [c, cara, b, p] = parado ? (m.escena === 'baile' ? baile(LADO / 2) : partes(ESCENAS[m.escena][m.ejercicio ? 1 : 0][0])) : postura(m.escena, s);
   // Al cambiar de escena se pasa con suavidad desde donde estaba.
   if (m.antes && s < 0.35 && !parado) [c, cara, b, p] = mezclar(m.antes, [c, cara, b, p], suave(s / 0.35));
-  if (m.escena === 'drill' && !parado) {
-    b = b.map((q, i) => [...q.slice(0, 4), q[4] + Math.sin(ahora / 24 + i * 2) * 8, q[5] + Math.cos(ahora / 19 + i) * 6]);
-  }
   m.ultima = [c, cara, b, p];
   const d = `M${c[0]} ${c[1]}Q${c[2]} ${c[3]} ${c[4]} ${c[5]}`;
   for (const x of m.cuerpo) x.setAttribute('d', d);
@@ -183,6 +186,10 @@ export function mascota(svg, escena = 'tranquila') {
     if (nueva === m.escena) return;
     Object.assign(m, { escena: nueva, antes: m.ultima, desde: performance.now() });
     bolsa();
+    // Al bailar, los brazos pasan por delante del cuerpo y las manos son puños.
+    const baila = nueva === 'baile';
+    for (const b of m.miembros.slice(0, 2)) (baila ? m.manos[0] : m.miembros[2]).before(b);
+    for (const h of m.manos) h.setAttribute('r', baila ? 10 : 8);
     dibujar(m, performance.now());
   };
   let base = escena, fin = 0;
@@ -190,9 +197,9 @@ export function mascota(svg, escena = 'tranquila') {
     // Si está bailando, el gesto nuevo espera a que acabe.
     hacer(nueva) { base = nueva; if (!fin) poner(nueva); },
     hablar(ms = 1200) { m.hablaHasta = performance.now() + ms; },
-    bailar(ms = 4200) {
+    bailar(ms = LADO * 10000) {
       clearTimeout(fin);
-      poner('drill');
+      poner('baile');
       fin = setTimeout(() => { fin = 0; poner(base); }, ms);
     },
   };

@@ -1,9 +1,9 @@
-import { aFecha, aTexto, deporte, diasEntre, historial, patrones, previstos, resumen, reglas, sumar } from './ciclo.js?v=9';
-import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=9';
-import { crearPdf } from './pdf.js?v=9';
+import { aFecha, aTexto, deporte, diasEntre, historial, patrones, previstos, resumen, reglas, sumar } from './ciclo.js?v=10';
+import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=10';
+import { crearPdf } from './pdf.js?v=10';
 import { sangrar } from './sangre.js';
-import { mascota } from './mascota.js?v=9';
-import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=9';
+import { mascota } from './mascota.js?v=10';
+import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const SINTOMAS = ['Todo bien', 'Cólicos', 'Dolor de cabeza', 'Cansancio', 'Hinchazón', 'Pecho sensible', 'Antojos', 'Irritable', 'Triste', 'Con energía'];

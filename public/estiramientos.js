@@ -1,6 +1,6 @@
 // Los estiramientos y la sesión guiada. Tampi hace cada ejercicio.
 // Posturas y respiraciones: Nationwide Children's Hospital, «Yoga for Period Pain».
-import { mascota } from './mascota.js?v=9';
+import { mascota } from './mascota.js?v=10';
 
 export const EJERCICIOS = [
   { id: 'nino', nombre: 'Postura del niño', segundos: 40, dura: '5 respiraciones',
