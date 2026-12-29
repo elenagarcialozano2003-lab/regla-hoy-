@@ -1,0 +1,15 @@
+{
+  "name": "Regla Hoy",
+  "short_name": "Regla Hoy",
+  "description": "Tu regla, clara y sencilla.",
+  "lang": "es",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#cf2137",
+  "theme_color": "#cf2137",
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Regla Hoy</title>
+<meta name="claude:search" content="Regla Hoy es un calendario menstrual sencillo con dos pestañas. En Hoy se ve cuántos días faltan para la próxima regla y se registran la regla y los síntomas; en Pregunta, una IA responde dudas sobre el ciclo. Period tracker, app de regla en rojo y rosa claro.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tu regla, clara y sencilla: cuándo llega, qué has notado y respuestas a tus dudas.">
+<meta name="theme-color" content="#cf2137">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header>
+  <h1>Regla Hoy</h1>
+  <nav role="tablist" aria-label="Secciones">
+    <button role="tab" id="tab-hoy" aria-controls="hoy" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/></svg>Hoy</button>
+    <button role="tab" id="tab-pregunta" aria-controls="pregunta" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Pregunta</button>
+  </nav>
+</header>
+
+<main id="hoy" role="tabpanel" aria-labelledby="tab-hoy">
+  <section class="portada" aria-live="polite">
+    <div id="anillo" class="anillo" hidden>
+      <svg viewBox="0 0 320 320" aria-hidden="true"></svg>
+      <div class="centro"><p id="antes"></p><p id="cifra"></p><p id="despues"></p></div>
+    </div>
+    <div id="acciones" class="acciones" hidden>
+      <p id="detalle"></p>
+      <button id="registrar" class="principal"></button>
+    </div>
+    <form id="inicio" hidden>
+      <h2>¿Qué día empezó tu última regla?</h2>
+      <p>Con esa fecha calculamos cuándo llega la próxima.</p>
+      <label for="primera">Primer día</label>
+      <input type="date" id="primera" required>
+      <button class="principal">Empezar</button>
+      <button type="button" id="ejemplo" class="enlace">Probar con datos de ejemplo</button>
+    </form>
+  </section>
+  <div class="columnas">
+    <section class="calendario" aria-label="Calendario">
+      <div class="mes">
+        <button id="anterior" aria-label="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 id="nombre-mes" aria-live="polite"></h2>
+        <button id="siguiente" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div id="semana" class="rejilla semana" aria-hidden="true"></div>
+      <div id="dias" class="rejilla"></div>
+      <p class="clave"><span><i class="m regla"></i>Regla</span><span><i class="m prevista"></i>Prevista</span><span><i class="m nota"></i>Síntomas</span></p>
+    </section>
+    <section class="dia" aria-labelledby="nombre-dia">
+      <h2 id="nombre-dia"></h2>
+      <div id="editor">
+        <button id="con-regla" class="regla-dia" aria-pressed="false"></button>
+        <h3>¿Cómo te has sentido?</h3>
+        <div id="sintomas" class="fichas"></div>
+      </div>
+      <p id="futuro" hidden>Este día aún no ha llegado. Podrás apuntarlo cuando toque.</p>
+    </section>
+  </div>
+  <footer>
+    <p>Las fechas son estimaciones a partir de lo que apuntas. No sirven como método anticonceptivo.</p>
+    <p>Tu calendario se guarda solo en este dispositivo.
+      <button id="borrar" class="enlace">Borrar todos mis datos</button>
+      <span id="confirmar" hidden>¿Seguro? No se puede deshacer. <button id="si" class="enlace">Sí, borrar</button> <button id="no" class="enlace">Cancelar</button></span></p>
+  </footer>
+</main>
+
+<main id="pregunta" role="tabpanel" aria-labelledby="tab-pregunta" hidden>
+  <div id="charla" aria-live="polite">
+    <div id="bienvenida">
+      <h2>Pregunta lo que quieras sobre tu regla</h2>
+      <p>Responde una IA con información general. No sustituye a una consulta médica.</p>
+      <p id="sin-ia" hidden>La IA todavía no está conectada en esta versión. Mientras tanto, puedes usar el calendario en la pestaña Hoy.</p>
+      <div id="sugerencias"></div>
+    </div>
+  </div>
+  <form id="redactar">
+    <label class="compartir"><input type="checkbox" id="compartir"> Usar los datos de mi ciclo para responder</label>
+    <div class="caja">
+      <label for="texto" class="oculto">Tu pregunta</label>
+      <textarea id="texto" rows="1" maxlength="1000" placeholder="Escribe tu pregunta"></textarea>
+      <button id="enviar" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
+    <p>Tu pregunta se envía a la IA. No escribas tu nombre ni datos personales.</p>
+  </form>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

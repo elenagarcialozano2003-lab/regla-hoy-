@@ -1,0 +1,22 @@
+// Permite abrir el calendario sin conexión. Primero la red, y si falla, la copia guardada.
+const COPIA = 'regla-hoy-2';
+const ARCHIVOS = ['./', 'estilos.css', 'app.js', 'ciclo.js', 'ia.js', 'instrucciones.js', 'manifest.webmanifest',
+  'fuentes/gabarito.woff2', 'fuentes/figtree.woff2', 'iconos/icono.svg', 'iconos/icono-192.png'];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(COPIA).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== COPIA).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  e.respondWith(
+    fetch(e.request)
+      .then((r) => {
+        if (r.ok) { const copia = r.clone(); e.waitUntil(caches.open(COPIA).then((c) => c.put(e.request, copia))); }
+        return r;
+      })
+      .catch(async () => (await caches.match(e.request, { ignoreSearch: true })) ?? (e.request.mode === 'navigate' ? caches.match('./') : Response.error())),
+  );
+});
