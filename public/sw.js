@@ -1,5 +1,5 @@
 // Permite abrir el calendario sin conexión. Primero la red, y si falla, la copia guardada.
-const COPIA = 'regla-hoy-1';
+const COPIA = 'regla-hoy-2';
 const ARCHIVOS = ['./', 'estilos.css', 'app.js', 'ciclo.js', 'ia.js', 'instrucciones.js', 'manifest.webmanifest',
   'fuentes/gabarito.woff2', 'fuentes/figtree.woff2', 'iconos/icono.svg', 'iconos/icono-192.png'];
 self.addEventListener('install', (e) => {

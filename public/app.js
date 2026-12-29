@@ -1,5 +1,5 @@
 import { aFecha, aTexto, previstos, resumen, reglas, sumar } from './ciclo.js';
-import { preguntar } from './ia.js';
+import { preguntar, SIN_SERVIDOR } from './ia.js';
 
 const $ = (id) => document.getElementById(id);
 const SINTOMAS = ['Todo bien', 'Cólicos', 'Dolor de cabeza', 'Cansancio', 'Hinchazón', 'Pecho sensible', 'Antojos', 'Irritable', 'Triste', 'Con energía'];
@@ -265,6 +265,10 @@ document.addEventListener('visibilitychange', () => {
   pintar();
 });
 
+if (SIN_SERVIDOR) {
+  $('sin-ia').hidden = false;
+  $('sugerencias').hidden = $('redactar').hidden = true;
+}
 segunDireccion();
 pintar();
 if (!window.claude && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

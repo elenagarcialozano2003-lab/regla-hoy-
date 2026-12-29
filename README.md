@@ -21,6 +21,10 @@ Sin clave, todo funciona menos las respuestas de la IA. Pruebas automáticas: `n
 
 ## Publicarla
 
+**En GitHub Pages** funciona el calendario, pero no la IA: Pages no puede guardar la clave en secreto. El `index.html` de la raíz lleva a la app.
+
+**Con la IA:**
+
 El repositorio está preparado para [Vercel](https://vercel.com): importa el repositorio, añade la variable `ANTHROPIC_API_KEY` y publica. `public/` es la app y `api/preguntar.js` la ruta de la IA. En cualquier otro servidor con Node, usa `npm start`.
 
 Antes de compartir el enlace, pon un **límite de gasto** en la [consola de Claude](https://platform.claude.com): cada pregunta tiene un coste y el freno incluido (15 preguntas cada 10 minutos por conexión) es básico.

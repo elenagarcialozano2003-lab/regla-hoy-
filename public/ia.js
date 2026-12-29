@@ -2,6 +2,9 @@
 // en la app publicada usa nuestro servidor, que guarda la clave.
 import { INSTRUCCIONES, contexto } from './instrucciones.js';
 
+// GitHub Pages solo sirve archivos: ahí no hay servidor que pueda guardar la clave.
+export const SIN_SERVIDOR = location.hostname.endsWith('.github.io');
+
 export async function preguntar(mensajes, datos) {
   if (window.claude?.use) {
     const pedir = await window.claude.use('sample');
@@ -18,6 +21,7 @@ export async function preguntar(mensajes, datos) {
         : 'La IA no ha podido responder. Inténtalo de nuevo.');
     }
   }
+  if (SIN_SERVIDOR) throw new Error('La IA todavía no está conectada en esta versión.');
   let r;
   try {
     r = await fetch('/api/preguntar', {
