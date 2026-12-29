@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { avisos, frase, paraIA, PREGUNTAS, respuestas, supuestos, tipo } from '../public/perfil.js';
+import { avisos, frase, PREGUNTAS, respuestas, supuestos, tipo } from '../public/perfil.js';
 import { deporte, resumen } from '../public/ciclo.js';
 import { crearPdf, partir } from '../public/pdf.js';
 
@@ -19,11 +19,9 @@ test('perfil: hay frase para cada forma de ser y momento', () => {
   assert.notEqual(frase(perfil, { faltan: 4 }), frase({ ...perfil, planes: 'marcha' }, { faltan: 4 }));
   for (const [libre] of PREGUNTAS.find((q) => q.id === 'libre').opciones) assert.notEqual(tipo({ libre })[0], 'Tu perfil');
 });
-test('perfil: avisos, respuestas y privacidad del nombre', () => {
+test('perfil: avisos y respuestas', () => {
   assert.equal(avisos(perfil).length, 1);
   assert.equal(respuestas(perfil).length, 7);
-  assert.ok(!paraIA(perfil).includes('Ana'));
-  assert.equal(paraIA(undefined), '');
 });
 test('pdf: estructura válida, tildes y varias páginas', () => {
   const pdf = crearPdf({ subtitulo: 'Zoë (prueba) 🩸', cifras: [['a', '1']], reglas: Array.from({ length: 60 }, () => ['1', '2', '3', '4', 'Cólicos']), patrones: ['x'], sintomas: [], nota: 'n' });

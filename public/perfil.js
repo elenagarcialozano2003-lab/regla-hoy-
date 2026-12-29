@@ -1,20 +1,22 @@
+import { mascota } from './mascota.js?v=8';
+
 // Las preguntas de bienvenida y lo que la app hace con las respuestas.
 export const PREGUNTAS = [
-  { id: 'nombre', tipo: 'texto', titulo: '¡Hola! ¿Cómo te llamas?', nota: 'Son unas preguntas rápidas para conocerte. Tus respuestas se quedan en este dispositivo.' },
-  { id: 'libre', titulo: 'Tienes un día libre. ¿Qué te pide el cuerpo?', corto: 'Un día libre', opciones: [
+  { id: 'nombre', tipo: 'texto', titulo: '¡Hola! Soy Tampi. ¿Cómo te llamas?', gesto: 'saluda', nota: 'Te hago unas preguntas rápidas para conocerte y echarte una mano. Tus respuestas se quedan en este dispositivo.' },
+  { id: 'libre', gesto: 'senala', titulo: 'Tienes un día libre. ¿Qué te pide el cuerpo?', corto: 'Un día libre', opciones: [
     ['gente', 'Quedar con gente'], ['manta', 'Sofá, manta y serie'], ['mover', 'Moverme y hacer cosas'], ['improvisar', 'Lo que vaya surgiendo']] },
-  { id: 'animo', titulo: 'En un mal día, ¿qué te ayuda más?', corto: 'En un mal día', opciones: [
+  { id: 'animo', gesto: 'piensa', titulo: 'En un mal día, ¿qué te ayuda más?', corto: 'En un mal día', opciones: [
     ['explicar', 'Entender qué me pasa'], ['animar', 'Que me den mimos'], ['reir', 'Que me hagan reír'], ['directo', 'Que vayan al grano']] },
-  { id: 'planes', titulo: '¿Cómo llevas los planes?', corto: 'Tus planes', opciones: [
+  { id: 'planes', gesto: 'senala', titulo: '¿Cómo llevas los planes?', corto: 'Tus planes', opciones: [
     ['planear', 'Lo planeo todo'], ['marcha', 'Voy sobre la marcha']] },
-  { id: 'ultima', tipo: 'fecha', titulo: '¿Qué día empezó tu última regla?', nota: 'Si no te acuerdas bien, pon una fecha aproximada. Luego puedes corregirla.' },
-  { id: 'duracion', titulo: '¿Cuántos días te suele durar?', corto: 'Duración', opciones: [
+  { id: 'ultima', gesto: 'piensa', tipo: 'fecha', titulo: '¿Qué día empezó tu última regla?', nota: 'Si no te acuerdas bien, pon una fecha aproximada. Luego puedes corregirla.' },
+  { id: 'duracion', gesto: 'senala', titulo: '¿Cuántos días te suele durar?', corto: 'Duración', opciones: [
     [3, '2 o 3 días'], [5, '4 o 5 días'], [7, '6 o 7 días'], [8, 'Más de 7 días'], [null, 'No lo sé']] },
-  { id: 'ciclo', titulo: '¿Cada cuánto te viene?', corto: 'Ciclo', nota: 'Cuenta desde el primer día de una regla hasta el primer día de la siguiente.', opciones: [
+  { id: 'ciclo', gesto: 'piensa', titulo: '¿Cada cuánto te viene?', corto: 'Ciclo', nota: 'Cuenta desde el primer día de una regla hasta el primer día de la siguiente.', opciones: [
     [20, 'Menos de 21 días'], [23, 'Entre 21 y 25 días'], [28, 'Entre 26 y 30 días'], [33, 'Entre 31 y 35 días'], [38, 'Más de 35 días'], [null, 'Cambia mucho o no lo sé']] },
-  { id: 'dolor', titulo: '¿Cuánto te duele?', corto: 'Dolor', opciones: [
+  { id: 'dolor', gesto: 'mimos', titulo: '¿Cuánto te duele?', corto: 'Dolor', opciones: [
     ['nada', 'Nada'], ['poco', 'Un poco'], ['bastante', 'Bastante'], ['mucho', 'Tanto que me cambia el día']] },
-  { id: 'sintomas', tipo: 'varias', titulo: '¿Qué más sueles notar?', corto: 'Sueles notar', nota: 'Elige todo lo que te pase.',
+  { id: 'sintomas', gesto: 'senala', tipo: 'varias', titulo: '¿Qué más sueles notar?', corto: 'Sueles notar', nota: 'Elige todo lo que te pase.',
     opciones: ['Cólicos', 'Dolor de cabeza', 'Cansancio', 'Hinchazón', 'Pecho sensible', 'Antojos', 'Irritable', 'Triste'].map((s) => [s, s]) },
 ];
 
@@ -54,12 +56,15 @@ const FRASES = {
   },
 };
 
+/** Cómo está Tampi hoy. */
+export const gesto = (r) => (r?.conRegla ? 'mimos' : r?.faltan < 0 ? 'piensa' : r?.faltan <= 2 ? 'saluda' : 'tranquila');
+
 /** La frase del día según su forma de ser. Quien lo planea todo recibe el aviso con más antelación. */
 export function frase(perfil, r) {
-  if (!perfil?.animo || !r) return '';
-  const aviso = perfil.planes === 'planear' ? 5 : 2;
+  if (!r) return '';
+  const aviso = perfil?.planes === 'planear' ? 5 : 2;
   const momento = r.conRegla ? 'regla' : r.faltan < 0 ? 'retraso' : r.faltan <= aviso ? 'pronto' : 'resto';
-  return FRASES[perfil.animo][momento];
+  return FRASES[perfil?.animo ?? 'animar'][momento];
 }
 
 const DIAS_SUAVES = { nada: 1, poco: 2, bastante: 3, mucho: 3 };
@@ -81,17 +86,24 @@ export function respuestas(p) {
     q.tipo === 'varias' ? p[q.id].join(', ') || 'Nada más' : q.opciones.find(([v]) => v === p[q.id])?.[1] ?? '']);
 }
 
-/** Lo que se cuenta a la IA, sin el nombre y solo si la persona comparte sus datos. */
-export function paraIA(p) {
-  return p ? `Su perfil: ${respuestas(p).map(([q, r]) => `${q}: ${r}`).join('. ')}. Adapta el tono a lo que le ayuda en un mal día.` : '';
-}
-
 const nodo = (t, clase, texto) => Object.assign(document.createElement(t), { className: clase ?? '', textContent: texto ?? '' });
 
 /** Muestra las preguntas una a una. Al terminar llama a guardar(perfil), y a cerrar() al salir. */
 export function abrirPerfil({ caja, perfil, hoy, conReglas, ver, guardar, cerrar }) {
   const lista = PREGUNTAS.filter((q) => q.id !== 'ultima' || !conReglas);
   let p = { ...perfil }, i = 0;
+  // Tampi es la misma en todas las preguntas: solo cambia de gesto.
+  const dibujo = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  dibujo.setAttribute('aria-hidden', 'true');
+  const tampi = mascota(dibujo, 'saluda');
+  const conTampi = (gesto, ...globo) => {
+    const d = nodo('div', 'habla'), b = nodo('div', 'bocadillo');
+    b.append(...globo);
+    d.append(dibujo, b);
+    tampi.hacer(gesto);
+    tampi.hablar();
+    return d;
+  };
   const boton = (texto, clase, alPulsar) => {
     const b = nodo('button', clase, texto);
     b.type = 'button';
@@ -114,8 +126,7 @@ export function abrirPerfil({ caja, perfil, hoy, conReglas, ver, guardar, cerrar
       boton(perfil ? 'Cancelar' : 'Ahora no', 'enlace', cerrar));
     const form = nodo('form');
     form.noValidate = true;
-    form.append(titulo(q.titulo));
-    if (q.nota) form.append(nodo('p', '', q.nota));
+    form.append(conTampi(q.gesto, titulo(q.titulo), ...(q.nota ? [nodo('p', '', q.nota)] : [])));
     const seguir = (valor) => {
       p[q.id] = valor;
       if (++i < lista.length) pregunta();
@@ -162,7 +173,7 @@ export function abrirPerfil({ caja, perfil, hoy, conReglas, ver, guardar, cerrar
   function final() {
     const [nombre, texto] = tipo(p);
     const caja2 = nodo('div', 'resultado');
-    caja2.append(nodo('p', 'quien', p.nombre ? `${p.nombre}, eres` : 'Eres'), titulo(nombre), nodo('p', '', texto));
+    caja2.append(conTampi('fiesta', nodo('p', 'quien', p.nombre ? `${p.nombre}, eres` : 'Eres'), titulo(nombre), nodo('p', '', texto)));
     const dl = nodo('dl');
     for (const [q, r] of respuestas(p)) { const d = nodo('div'); d.append(nodo('dt', '', q), nodo('dd', '', r)); dl.append(d); }
     caja2.append(dl);

@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <title>Regla Hoy</title>
-<meta name="claude:search" content="Regla Hoy es un calendario menstrual sencillo con tres pestañas. En Hoy se ve cuántos días faltan para la próxima regla y se registran la regla y los síntomas; en Historial, los ciclos anteriores y sus patrones; en Pregunta, una IA responde dudas sobre el ciclo. Period tracker, app de regla en rojo y rosa claro.">
+<meta name="claude:search" content="Regla Hoy es un calendario menstrual sencillo con tres pestañas. En Hoy se ve cuántos días faltan para la próxima regla y se registran la regla y los síntomas; en Historial, los ciclos anteriores y sus patrones; en Estirar, Tampi, una mascota con forma de tampón, enseña estiramientos animados para el dolor de regla. Period tracker, app de regla en rojo y rosa claro.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Tu regla, clara y sencilla: cuándo llega, qué has notado y respuestas a tus dudas.">
+<meta name="description" content="Tu regla, clara y sencilla: cuándo llega, qué has notado y estiramientos para el dolor.">
 <meta name="theme-color" content="#cf2137">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="iconos/icono-180.png">
-<link rel="stylesheet" href="estilos.css?v=6">
+<link rel="stylesheet" href="estilos.css?v=8">
 <style>
 /* La entrada lleva aquí su estilo para verse bien aunque el navegador guarde archivos antiguos.
-   Una mini compresa se despliega, su gota crece hasta llenar la pantalla y aparece la página. */
-#entrada{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#ffe4e1;cursor:pointer;animation:e-irse .4s 2.3s ease-out forwards}
+   Una mini compresa se despliega, su gota llena la pantalla, Tampi saluda y aparece la página. */
+#entrada{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#ffe4e1;cursor:pointer;animation:e-irse .4s 4.1s ease-out forwards}
+#entrada .hola{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;font:800 34px/1.1 Gabarito,system-ui,sans-serif;color:#fff;text-align:center;animation:e-salta .6s 2.2s cubic-bezier(.3,1.5,.6,1) backwards}
+#entrada .hola svg{height:min(300px,46vh);width:auto;filter:none}
 #entrada svg{stroke:none;overflow:visible;filter:drop-shadow(0 6px 10px #b3172c2e)}
 #entrada i{position:absolute;inset:0;background:#cf2137;clip-path:circle(0 at 50% 50%);animation:e-gota .6s 1.7s cubic-bezier(.6,0,.8,.6) forwards}
 #entrada .todo{animation:e-asoma .35s cubic-bezier(.3,1.4,.6,1) backwards}
@@ -30,6 +32,7 @@
 #entrada .dobla.abajo{animation-delay:.8s}
 #entrada .abre.abajo{animation-delay:1s}
 @keyframes e-asoma{from{transform:scale(0)}}
+@keyframes e-salta{from{transform:translateY(100vh)}}
 @keyframes e-dobla{to{transform:scaleY(0)}}
 @keyframes e-abre{from{transform:scaleY(0)}}
 @keyframes e-ala{from{transform:scaleX(0)}}
@@ -62,6 +65,7 @@
     </g>
   </svg>
   <i></i>
+  <div class="hola"><svg id="tampi-hola" viewBox="30 20 142 222"></svg><span id="hola"></span></div>
 </div>
 <header>
   <h1>Regla Hoy</h1>
@@ -70,12 +74,13 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/></svg>Hoy</button>
     <button role="tab" id="tab-historial" aria-controls="historial" aria-selected="false" tabindex="-1">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h15M4 12h9M4 18h12"/></svg>Historial</button>
-    <button role="tab" id="tab-pregunta" aria-controls="pregunta" aria-selected="false" tabindex="-1">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Pregunta</button>
+    <button role="tab" id="tab-estirar" aria-controls="estirar" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M12 9v6M4 7l8 2.5 8-2.5M7 21l5-6 5 6"/></svg>Estirar</button>
   </nav>
   <button id="ver-perfil" aria-label="Tu perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg></button>
 </header>
 <div id="perfil" role="dialog" aria-modal="true" aria-labelledby="perfil-titulo" hidden></div>
+<div id="sesion" role="dialog" aria-modal="true" aria-labelledby="sesion-titulo" hidden></div>
 
 <main id="hoy" role="tabpanel" aria-labelledby="tab-hoy">
   <section class="portada" aria-live="polite">
@@ -84,7 +89,7 @@
       <div class="centro"><p id="antes"></p><p id="cifra"></p><p id="despues"></p></div>
     </div>
     <div id="acciones" class="acciones" hidden>
-      <p id="frase"></p>
+      <button id="tampi-hoy" aria-label="Tampi, dime otra cosa"><svg aria-hidden="true"></svg><span id="frase" class="bocadillo" role="status"></span></button>
       <p id="detalle"></p>
       <button id="registrar" class="principal"></button>
     </div>
@@ -130,10 +135,10 @@
         Fuente: <a href="https://womenshealth.gov/getting-active/physical-activity-menstrual-cycle">Office on Women’s Health (EE. UU.)</a>. Las fechas son un cálculo de la app.</p>
     </section>
     <section id="dolor" class="dia" aria-labelledby="titulo-dolor" tabindex="-1">
-      <h2 id="titulo-dolor">Si te duele la regla</h2>
+      <div class="con-tampi"><svg id="tampi-dolor" aria-hidden="true"></svg><h2 id="titulo-dolor">Si te duele la regla</h2></div>
       <ul class="trucos">
         <li><b>Calor en la barriga.</b> Una bolsa de agua caliente envuelta en un paño, o una ducha caliente. No te duermas con la manta eléctrica puesta.</li>
-        <li><b>Movimiento suave.</b> Caminar, nadar, yoga o bici tranquila.</li>
+        <li><b>Movimiento suave.</b> Caminar, nadar, yoga o bici tranquila. <button id="ir-estirar" class="enlace">Ver los estiramientos de Tampi</button></li>
         <li><b>Masaje.</b> Con las yemas de los dedos, en círculos, en la barriga y la espalda.</li>
         <li><b>Descanso y relajación.</b> Duerme lo suficiente y evita el alcohol y el tabaco.</li>
         <li><b>Un analgésico de farmacia.</b> Ibuprofeno o paracetamol, siguiendo el prospecto. Pregunta antes si tienes problemas de estómago, hígado o sangrado, alergia a la aspirina, o si puedes estar embarazada.</li>
@@ -186,25 +191,19 @@
   </div>
 </main>
 
-<main id="pregunta" role="tabpanel" aria-labelledby="tab-pregunta" hidden>
-  <div id="charla" aria-live="polite">
-    <div id="bienvenida">
-      <h2>Pregunta lo que quieras sobre tu regla</h2>
-      <p>Responde una IA con información general. No sustituye a una consulta médica.</p>
-      <p id="sin-ia" hidden>La IA todavía no está conectada en esta versión. Mientras tanto, en la pestaña Hoy tienes consejos para el dolor y para hacer deporte.</p>
-      <div id="sugerencias"></div>
+<main id="estirar" role="tabpanel" aria-labelledby="tab-estirar" hidden>
+  <section class="intro">
+    <svg id="tampi-estirar" aria-hidden="true"></svg>
+    <div>
+      <h2>Estiramientos para el dolor de regla</h2>
+      <p>Tampi los hace contigo. Ve despacio y para si algo te duele.</p>
+      <button id="rutina" class="principal"></button>
     </div>
-  </div>
-  <form id="redactar">
-    <label class="compartir"><input type="checkbox" id="compartir"> Usar los datos de mi ciclo para responder</label>
-    <div class="caja">
-      <label for="texto" class="oculto">Tu pregunta</label>
-      <textarea id="texto" rows="1" maxlength="1000" placeholder="Escribe tu pregunta"></textarea>
-      <button id="enviar" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-    </div>
-    <p>Tu pregunta se envía a la IA. No escribas tu nombre ni datos personales.</p>
-  </form>
+  </section>
+  <ul id="ejercicios"></ul>
+  <p class="nota-pie fuente">Si el dolor es fuerte y no baja con analgésicos ni estirando, empeora mucho al estirar, o cambias de compresa cada hora durante varias horas, consulta con tu médico. Si tienes una lesión o estás embarazada, pregunta antes de empezar.
+    Fuente de las posturas: <a href="https://www.nationwidechildrens.org/family-resources-education/health-wellness-and-safety-resources/helping-hands/yoga-exercises-and-menstrual-cramps">Nationwide Children’s Hospital (EE. UU.)</a>. Los tiempos en segundos son orientativos.</p>
 </main>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

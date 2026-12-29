@@ -1,12 +1,12 @@
-import { aFecha, aTexto, deporte, diasEntre, historial, patrones, previstos, resumen, reglas, sumar } from './ciclo.js?v=6';
-import { abrirPerfil, frase, paraIA, supuestos } from './perfil.js?v=6';
-import { crearPdf } from './pdf.js?v=6';
+import { aFecha, aTexto, deporte, diasEntre, historial, patrones, previstos, resumen, reglas, sumar } from './ciclo.js?v=8';
+import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=8';
+import { crearPdf } from './pdf.js?v=8';
 import { sangrar } from './sangre.js';
-import { preguntar, SIN_SERVIDOR } from './ia.js';
+import { mascota } from './mascota.js?v=8';
+import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const SINTOMAS = ['Todo bien', 'Cólicos', 'Dolor de cabeza', 'Cansancio', 'Hinchazón', 'Pecho sensible', 'Antojos', 'Irritable', 'Triste', 'Con energía'];
-const SUGERENCIAS = ['¿Es normal que se me retrase unos días?', '¿Qué puedo hacer para aliviar los cólicos?', '¿Qué significa el color de la regla?'];
 const CLAVE = 'regla-hoy';
 const formato = (t, opciones) => aFecha(t).toLocaleDateString('es-ES', opciones);
 const largo = (t) => formato(t, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -40,6 +40,18 @@ function apuntarRegla(dia) {
 }
 
 // ---------- Pestaña Hoy ----------
+// Tampi acompaña en la portada. Al tocarla, salta y dice otra cosa.
+const tampiHoy = mascota($('tampi-hoy').querySelector('svg'));
+const OTRAS = ['¿Te duele la barriga? En Estirar te enseño unos ejercicios.', 'Apunta cómo te sientes y buscaré tus patrones.', '¿Vas a ir al médico? Descarga tu historial en PDF.'];
+let toque = 0;
+$('tampi-hoy').addEventListener('click', () => {
+  const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
+  $('frase').textContent = [...OTRAS, frase(datos.perfil, r)][toque++ % 4];
+  tampiHoy.hacer('fiesta');
+  tampiHoy.hablar(1500);
+  setTimeout(() => tampiHoy.hacer(gesto(r)), 1500);
+});
+
 function pintarPortada(r) {
   $('inicio').hidden = !!r;
   $('anillo').hidden = $('acciones').hidden = !r;
@@ -55,6 +67,7 @@ function pintarPortada(r) {
   $('cifra').classList.toggle('palabra', typeof cifra === 'string');
   $('despues').textContent = despues;
   $('frase').textContent = frase(datos.perfil, r);
+  tampiHoy.hacer(gesto(r));
   $('detalle').textContent = retraso && !r.conRegla
     ? `La esperábamos el ${largo(r.proxima)}. Unos días de diferencia son habituales.`
     : `Próxima: ${largo(r.proxima)}. ${r.ciclosMedidos ? `Tu ciclo medio es de ${r.ciclo} días.` : datos.perfil?.ciclo ? 'Fecha aproximada, según lo que has contado en tu perfil.' : 'Calculado con un ciclo de 28 días hasta conocer el tuyo.'}`;
@@ -306,7 +319,6 @@ $('no').addEventListener('click', () => confirmar(false));
 $('si').addEventListener('click', () => {
   datos = { regla: [], sintomas: {} };
   try { localStorage.removeItem(CLAVE); } catch { /* nada que borrar */ }
-  nuevaCharla();
   confirmar(false);
   elegido = hoy;
   mes = hoy.slice(0, 7);
@@ -314,84 +326,26 @@ $('si').addEventListener('click', () => {
   $('hoy').scrollTo(0, 0);
 });
 
-// ---------- Pestaña Pregunta ----------
-// La conversación vive solo en memoria: se borra al cerrar o recargar.
-let charla = [];
-let pensando = false;
-let turno = 0;
-
-function nuevaCharla() {
-  turno++;
-  charla = [];
-  pensando = false;
-  $('charla').replaceChildren($bienvenida);
-  $('compartir').checked = false;
-  $('enviar').disabled = false;
+// ---------- Pestaña Estirar ----------
+mascota($('tampi-estirar'), 'saluda');
+mascota($('tampi-dolor'), 'mimos');
+$('rutina').textContent = `Rutina de ${minutos(EJERCICIOS)} minutos`;
+let salirSesion = null;
+function empezar(lista) {
+  const foco = document.activeElement;
+  const resto = [document.querySelector('header'), ...document.querySelectorAll('main')];
+  $('sesion').hidden = false;
+  for (const e of resto) e.inert = true;
+  salirSesion = sesion({ caja: $('sesion'), lista, cerrar() {
+    $('sesion').hidden = true;
+    for (const e of resto) e.inert = false;
+    foco?.focus();
+  } });
 }
-const $bienvenida = $('bienvenida');
-
-function burbuja(tipo, texto) {
-  const p = document.createElement('p');
-  p.className = `msj ${tipo}`;
-  p.textContent = texto;
-  $('charla').append(p);
-  p.scrollIntoView({ block: 'end' });
-  return p;
-}
-
-function misDatos() {
-  const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
-  if (!r) return [`Hoy es ${hoy}. Todavía no ha registrado ninguna regla.`, paraIA(datos.perfil)].filter(Boolean).join('\n');
-  const sintomas = Object.entries(datos.sintomas).sort().slice(-8).map(([d, s]) => `${d}: ${s.join(', ')}`);
-  return [
-    `Hoy es ${hoy}, día ${r.dia} del ciclo. ${r.conRegla ? 'Hoy tiene la regla.' : ''}`,
-    `Inicio de las últimas reglas: ${reglas(datos.regla).slice(-6).map((x) => x.inicio).join(', ')}.`,
-    `Ciclo ${r.ciclosMedidos ? 'medio' : 'supuesto (faltan datos)'}: ${r.ciclo} días. Próxima regla estimada: ${r.proxima}.`,
-    sintomas.length ? `Síntomas recientes: ${sintomas.join('; ')}.` : '',
-    paraIA(datos.perfil),
-  ].filter(Boolean).join('\n');
-}
-
-async function enviar(texto) {
-  texto = texto.trim();
-  if (!texto || pensando) return;
-  const miTurno = turno;
-  pensando = $('enviar').disabled = true;
-  $bienvenida.remove();
-  $('charla').querySelector('.error')?.remove();
-  const mia = burbuja('user', texto);
-  const espera = burbuja('assistant', 'Pensando…');
-  $('texto').value = '';
-  ajustar();
-  // Se envían las últimas 5 preguntas con sus respuestas, para seguir el hilo.
-  const mensajes = [...charla.slice(-10), { role: 'user', content: texto }];
-  try {
-    const respuesta = await preguntar(mensajes, $('compartir').checked ? misDatos() : undefined);
-    if (miTurno !== turno) return;
-    charla.push({ role: 'user', content: texto }, { role: 'assistant', content: respuesta.slice(0, 6000) });
-    espera.textContent = respuesta;
-    mia.scrollIntoView({ block: 'start' });
-  } catch (e) {
-    if (miTurno !== turno) return;
-    espera.remove();
-    mia.remove();
-    burbuja('error', e.message);
-    if (!$('texto').value) $('texto').value = texto;
-    ajustar();
-  }
-  pensando = $('enviar').disabled = false;
-}
-function ajustar() {
-  $('texto').style.height = 'auto';
-  $('texto').style.height = `${$('texto').scrollHeight}px`;
-}
-$('sugerencias').innerHTML = SUGERENCIAS.map((s) => `<button type="button">${s}</button>`).join('');
-$('sugerencias').addEventListener('click', (e) => e.target.closest('button') && enviar(e.target.closest('button').textContent));
-$('redactar').addEventListener('submit', (e) => { e.preventDefault(); enviar($('texto').value); });
-$('texto').addEventListener('input', ajustar);
-$('texto').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar($('texto').value); }
-});
+$('sesion').addEventListener('keydown', (e) => { if (e.key === 'Escape') salirSesion(); });
+$('rutina').addEventListener('click', () => empezar(EJERCICIOS));
+pintarEjercicios($('ejercicios'), empezar);
+$('ir-estirar').addEventListener('click', () => { ir('estirar'); $('estirar').scrollTo(0, 0); });
 
 // ---------- Perfil ----------
 function mostrarPerfil(ver) {
@@ -423,7 +377,7 @@ function mostrarPerfil(ver) {
 $('ver-perfil').addEventListener('click', () => mostrarPerfil(true));
 
 // ---------- Pestañas ----------
-const pestanas = ['hoy', 'historial', 'pregunta'];
+const pestanas = ['hoy', 'historial', 'estirar'];
 function abrir(nombre, foco) {
   for (const p of pestanas) {
     const activa = p === nombre;
@@ -458,14 +412,12 @@ document.addEventListener('visibilitychange', () => {
   pintar();
 });
 
+$('hola').textContent = datos.perfil?.nombre ? `¡Hola, ${datos.perfil.nombre}!` : '¡Hola! Soy Tampi';
+mascota($('tampi-hola'), 'saluda');
 // La entrada se va sola; un toque la salta.
 $('entrada').addEventListener('click', () => $('entrada').remove());
 $('entrada').addEventListener('animationend', (e) => e.animationName === 'e-irse' && $('entrada').remove());
 
-if (SIN_SERVIDOR) {
-  $('sin-ia').hidden = false;
-  $('sugerencias').hidden = $('redactar').hidden = true;
-}
 segunDireccion();
 pintar();
 // Solo la primera vez: queda debajo de la entrada y aparece cuando esta se va.
