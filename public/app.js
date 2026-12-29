@@ -1,9 +1,10 @@
-import { aFecha, aTexto, deporte, diasEntre, historial, pasarse, patrones, previstos, resumen, reglas, semana, sumar } from './ciclo.js?v=11';
-import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=11';
-import { crearPdf } from './pdf.js?v=11';
+import { aFecha, aTexto, deporte, diasEntre, historial, pasarse, patrones, previstos, resumen, reglas, semana, sumar } from './ciclo.js?v=12';
+import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=12';
+import { crearPdf } from './pdf.js?v=12';
 import { sangrar } from './sangre.js';
-import { mascota, ponerPasada } from './mascota.js?v=11';
-import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=11';
+import { mascota, ponerPasada } from './mascota.js?v=12';
+import { silenciar } from './musica.js?v=12';
+import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 const SINTOMAS = ['Todo bien', 'Cólicos', 'Dolor de cabeza', 'Cansancio', 'Hinchazón', 'Pecho sensible', 'Antojos', 'Irritable', 'Triste', 'Con energía'];
@@ -55,12 +56,21 @@ const frasesPasada = () => {
 const tampiHoy = mascota($('tampi-hoy').querySelector('svg'));
 const OTRAS = ['¿Te duele la barriga? En Estirar te enseño unos ejercicios.', 'Apunta cómo te sientes y buscaré tus patrones.', '¿Vas a ir al médico? Descarga tu historial en PDF.'];
 let toque = 0;
-$('tampi-hoy').addEventListener('click', () => {
+$('tampi-hoy').addEventListener('click', (e) => {
   const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
   const frases = seHaPasado() ? frasesPasada() : [...OTRAS, frase(datos.perfil, r)];
   $('frase').textContent = frases[(seHaPasado() ? ++toque : toque++) % frases.length];
   tampiHoy.hablar(1500);
-  tampiHoy.tocar();
+  if (!e.target.closest('svg')) tampiHoy.tocar(); // el dibujo ya responde solo
+});
+function pintarMusica() {
+  silenciar(!!datos.sinMusica);
+  $('musica').setAttribute('aria-pressed', !datos.sinMusica);
+}
+$('musica').addEventListener('click', () => {
+  datos.sinMusica = !datos.sinMusica;
+  guardar();
+  pintarMusica();
 });
 
 function pintarPortada(r) {
@@ -145,6 +155,7 @@ function pintarDia() {
 }
 
 function pintar() {
+  pintarMusica();
   ponerPasada(seHaPasado());
   const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
   pintarPortada(r);

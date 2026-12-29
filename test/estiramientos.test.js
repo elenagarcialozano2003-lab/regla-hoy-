@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EJERCICIOS, minutos, momento } from '../public/estiramientos.js';
+import { melodias } from '../public/musica.js';
 import { baraja, escenas, postura, trucos } from '../public/mascota.js';
 import { gesto, PREGUNTAS } from '../public/perfil.js';
 
@@ -34,4 +35,7 @@ test('mascota: los trucos salen todos antes de repetir y nunca dos veces seguida
   const orden = Array.from({ length: trucos.length * 20 }, saca);
   assert.deepEqual([...orden.slice(0, trucos.length)].sort(), [...trucos].sort());
   orden.forEach((t, i) => i && assert.notEqual(t, orden[i - 1]));
+});
+test('mascota: cada truco, y el hipo, tiene su música', () => {
+  assert.deepEqual([...melodias].sort(), [...trucos, 'hipo'].sort());
 });
