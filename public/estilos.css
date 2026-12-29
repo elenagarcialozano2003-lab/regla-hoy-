@@ -144,6 +144,11 @@ a{color:inherit;text-underline-offset:3px}
 .fechas input{min-height:48px;width:100%;border:0;border-radius:14px;padding:0 12px;background:var(--fondo)}
 #pasada-aviso:empty{display:none}
 
+.contador{display:grid;grid-template-columns:1fr 46px 40px 46px;align-items:center;font-weight:600}
+.contador button{height:46px;border-radius:50%;background:var(--fondo);font:700 24px/1 Figtree,sans-serif}
+.contador button:disabled{opacity:.4;cursor:default}
+.contador output{text-align:center;font:700 22px/1 Gabarito,sans-serif;font-variant-numeric:tabular-nums}
+#semana-consumo{margin:0}
 .tampi{-webkit-tap-highlight-color:transparent;user-select:none;stroke:none;overflow:visible;stroke-width:0;flex:none}
 .bocadillo{position:relative;background:#fff;color:#35090f;border-radius:20px;padding:16px 18px;text-align:left}
 .bocadillo::before{content:"";position:absolute;left:-9px;top:calc(50% - 11px);width:22px;height:22px;background:inherit;border-radius:3px;transform:rotate(45deg)}
