@@ -23,6 +23,21 @@ const ESCENAS = {
   fiesta: [[subir(ARRIBA, 16), 0.28, 0], [con({ ...ARRIBA, c: [100, 184, 100, 126, 100, 72] }), 0.28, 0.05]],
 };
 
+// Baile drill: rebota, cambia de pierna y lleva los brazos de un lado a otro. Las manos se agitan aparte.
+const PLANTADA = [[88, 200, 87, 214, 84, 230], [112, 200, 113, 214, 116, 230]];
+const paso = (lado, alto) => {
+  const x = (v) => (lado < 0 ? 200 - v : v);
+  const giro = (l) => l.map((v, i) => (i % 2 ? v : x(v)));
+  const brazos = [giro([130, 126, 166, 118, 160, 78]), giro([70, 130, 40, 142, 58, 112])];
+  const piernas = [giro([112, 200, 134, 204, 138, 218]), giro([88, 200, 84, 214, 80, 230])];
+  const p = con({ c: [x(98), 180, x(106), 122, x(112), 66], cara: [lado * 7, 0.72], b: lado < 0 ? brazos : brazos.reverse(), p: lado < 0 ? piernas : piernas.reverse() });
+  return alto ? subir(p, alto) : p;
+};
+const AGACHADA = con({ c: [100, 186, 100, 130, 100, 78], b: [[70, 134, 36, 138, 46, 104], [130, 134, 164, 138, 154, 104]], p: PLANTADA });
+ESCENAS.drill = [[paso(1, 10), 0.2, 0], [AGACHADA, 0.17, 0], [paso(-1, 10), 0.2, 0], [AGACHADA, 0.17, 0],
+  [paso(1, 10), 0.2, 0], [paso(1, 0), 0.14, 0], [paso(1, 12), 0.14, 0], [AGACHADA, 0.17, 0],
+  [paso(-1, 10), 0.2, 0], [paso(-1, 0), 0.14, 0], [paso(-1, 12), 0.14, 0], [AGACHADA, 0.17, 0]];
+
 const brazoGato = [[188, 122, 190, 146, 188, 164], [204, 122, 208, 146, 206, 164]];
 const pataGato = [[102, 122, 106, 162, 66, 165], [114, 122, 120, 162, 80, 165]];
 const tumbada = (x) => [[118, 146, x, 96, x, 162], [126, 146, x + 14, 98, x + 16, 162]];
@@ -84,6 +99,9 @@ function dibujar(m, ahora) {
   let [c, cara, b, p] = parado ? partes(ESCENAS[m.escena][m.ejercicio ? 1 : 0][0]) : postura(m.escena, s);
   // Al cambiar de escena se pasa con suavidad desde donde estaba.
   if (m.antes && s < 0.35 && !parado) [c, cara, b, p] = mezclar(m.antes, [c, cara, b, p], suave(s / 0.35));
+  if (m.escena === 'drill' && !parado) {
+    b = b.map((q, i) => [...q.slice(0, 4), q[4] + Math.sin(ahora / 24 + i * 2) * 8, q[5] + Math.cos(ahora / 19 + i) * 6]);
+  }
   m.ultima = [c, cara, b, p];
   const d = `M${c[0]} ${c[1]}Q${c[2]} ${c[3]} ${c[4]} ${c[5]}`;
   for (const x of m.cuerpo) x.setAttribute('d', d);
@@ -161,15 +179,28 @@ export function mascota(svg, escena = 'tranquila') {
   vivas.add(m);
   dibujar(m, performance.now());
   reloj ||= requestAnimationFrame(bucle);
-  return {
-    hacer(nueva) {
-      if (nueva === m.escena) return;
-      Object.assign(m, { escena: nueva, antes: m.ultima, desde: performance.now() });
-      bolsa();
-          dibujar(m, performance.now());
-    },
-    hablar(ms = 1200) { m.hablaHasta = performance.now() + ms; },
+  const poner = (nueva) => {
+    if (nueva === m.escena) return;
+    Object.assign(m, { escena: nueva, antes: m.ultima, desde: performance.now() });
+    bolsa();
+    dibujar(m, performance.now());
   };
+  let base = escena, fin = 0;
+  const tampi = {
+    // Si está bailando, el gesto nuevo espera a que acabe.
+    hacer(nueva) { base = nueva; if (!fin) poner(nueva); },
+    hablar(ms = 1200) { m.hablaHasta = performance.now() + ms; },
+    bailar(ms = 4200) {
+      clearTimeout(fin);
+      poner('drill');
+      fin = setTimeout(() => { fin = 0; poner(base); }, ms);
+    },
+  };
+  if (!ejercicio) {
+    svg.style.cursor = 'pointer';
+    svg.addEventListener('click', () => tampi.bailar());
+  }
+  return tampi;
 }
 
 const suelo = '<path d="M14 172h292" stroke="#ff9d9d" stroke-width="7" stroke-linecap="round"/>';

@@ -1,4 +1,4 @@
-import { mascota } from './mascota.js?v=8';
+import { mascota } from './mascota.js?v=9';
 
 // Las preguntas de bienvenida y lo que la app hace con las respuestas.
 export const PREGUNTAS = [

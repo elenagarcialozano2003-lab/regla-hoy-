@@ -1,9 +1,9 @@
-import { aFecha, aTexto, deporte, diasEntre, historial, patrones, previstos, resumen, reglas, sumar } from './ciclo.js?v=8';
-import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=8';
-import { crearPdf } from './pdf.js?v=8';
+import { aFecha, aTexto, deporte, diasEntre, historial, patrones, previstos, resumen, reglas, sumar } from './ciclo.js?v=9';
+import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=9';
+import { crearPdf } from './pdf.js?v=9';
 import { sangrar } from './sangre.js';
-import { mascota } from './mascota.js?v=8';
-import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=8';
+import { mascota } from './mascota.js?v=9';
+import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const SINTOMAS = ['Todo bien', 'Cólicos', 'Dolor de cabeza', 'Cansancio', 'Hinchazón', 'Pecho sensible', 'Antojos', 'Irritable', 'Triste', 'Con energía'];
@@ -40,16 +40,15 @@ function apuntarRegla(dia) {
 }
 
 // ---------- Pestaña Hoy ----------
-// Tampi acompaña en la portada. Al tocarla, salta y dice otra cosa.
+// Tampi acompaña en la portada. Al tocarla, baila y dice otra cosa.
 const tampiHoy = mascota($('tampi-hoy').querySelector('svg'));
 const OTRAS = ['¿Te duele la barriga? En Estirar te enseño unos ejercicios.', 'Apunta cómo te sientes y buscaré tus patrones.', '¿Vas a ir al médico? Descarga tu historial en PDF.'];
 let toque = 0;
 $('tampi-hoy').addEventListener('click', () => {
   const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
   $('frase').textContent = [...OTRAS, frase(datos.perfil, r)][toque++ % 4];
-  tampiHoy.hacer('fiesta');
   tampiHoy.hablar(1500);
-  setTimeout(() => tampiHoy.hacer(gesto(r)), 1500);
+  tampiHoy.bailar();
 });
 
 function pintarPortada(r) {
