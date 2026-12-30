@@ -1,10 +1,13 @@
-import { aFecha, aTexto, deporte, diasEntre, historial, pasarse, patrones, previstos, resumen, reglas, semana, sumar } from './ciclo.js?v=13';
-import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=13';
-import { crearPdf } from './pdf.js?v=13';
+import { aFecha, aTexto, deporte, diasEntre, historial, pasarse, patrones, previstos, resumen, reglas, semana, sumar } from './ciclo.js?v=14';
+import { abrirPerfil, frase, gesto, supuestos } from './perfil.js?v=14';
+import { crearPdf } from './pdf.js?v=14';
 import { sangrar } from './sangre.js';
-import { mascota, ponerPasada } from './mascota.js?v=13';
-import { elegirMusica, musicas, sonar } from './musica.js?v=13';
-import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=13';
+import { castillo } from './castillo.js?v=14';
+import { drama } from './dramas.js?v=14';
+import { PRENDAS, SITIOS, falta, logros, muestra, puesto, textoFalta } from './ropero.js?v=14';
+import { mascota, ponerPasada, vestir } from './mascota.js?v=14';
+import { elegirMusica, musicas, sonar } from './musica.js?v=14';
+import { EJERCICIOS, minutos, pintarEjercicios, sesion } from './estiramientos.js?v=14';
 
 const $ = (id) => document.getElementById(id);
 const SINTOMAS = ['Todo bien', 'Cólicos', 'Dolor de cabeza', 'Cansancio', 'Hinchazón', 'Pecho sensible', 'Antojos', 'Irritable', 'Triste', 'Con energía'];
@@ -56,10 +59,17 @@ const frasesPasada = () => {
 const tampiHoy = mascota($('tampi-hoy').querySelector('svg'));
 const OTRAS = ['¿Te duele la barriga? En Estirar te enseño unos ejercicios.', 'Apunta cómo te sientes y buscaré tus patrones.', '¿Vas a ir al médico? Descarga tu historial en PDF.'];
 let toque = 0;
+// Lo que dice Tampi. El drama del día lleva su título.
+function decir(texto, esDrama) {
+  $('frase').replaceChildren(...(esDrama ? [nodo('small', '', 'Drama del día'), ' '] : []), texto);
+}
+const dramaHoy = (r) => drama(r, hoy, datos.sintomas[hoy]);
 $('tampi-hoy').addEventListener('click', (e) => {
   const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
-  const frases = seHaPasado() ? frasesPasada() : [...OTRAS, frase(datos.perfil, r)];
-  $('frase').textContent = frases[(seHaPasado() ? ++toque : toque++) % frases.length];
+  const deHoy = dramaHoy(r);
+  const frases = seHaPasado() ? frasesPasada() : [frase(datos.perfil, r), ...OTRAS, ...(deHoy ? [deHoy] : [])];
+  const dice = frases[(seHaPasado() ? ++toque : toque++) % frases.length];
+  decir(dice, dice === deHoy);
   tampiHoy.hablar(1500);
   if (!e.target.closest('svg')) tampiHoy.tocar(); // el dibujo ya responde solo
 });
@@ -107,7 +117,9 @@ function pintarPortada(r) {
   $('cifra').textContent = cifra;
   $('cifra').classList.toggle('palabra', typeof cifra === 'string');
   $('despues').textContent = despues;
-  $('frase').textContent = seHaPasado() ? frasesPasada()[0] : frase(datos.perfil, r);
+  const deHoy = dramaHoy(r);
+  if (seHaPasado()) decir(frasesPasada()[0]);
+  else decir(deHoy ?? frase(datos.perfil, r), !!deHoy);
   tampiHoy.hacer(gesto(r));
   $('detalle').textContent = retraso && !r.conRegla
     ? `La esperábamos el ${largo(r.proxima)}. Unos días de diferencia son habituales.`
@@ -174,15 +186,110 @@ function pintarDia() {
   $('ver-consejos').hidden = !datos.sintomas[elegido]?.includes('Cólicos');
 }
 
+// ---------- Modo Drácula ----------
+// Los días de regla la app es un castillo, salvo que se quite. El resto de días se puede ir de visita.
+let visita = false;
+const enCastillo = (r) => (r?.conRegla ? !datos.sinCastillo : visita);
+function pintarCastillo(r) {
+  const si = enCastillo(r);
+  castillo(si);
+  vestir(puesto(datos, hoy), si);
+  $('castillo').textContent = si ? 'Salir del castillo' : r?.conRegla ? 'Volver al castillo' : 'Visitar el castillo';
+}
+$('castillo').addEventListener('click', () => {
+  const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
+  if (r?.conRegla) { datos.sinCastillo = !datos.sinCastillo; guardar(); } else visita = !visita;
+  pintarCastillo(r);
+});
+
+// ---------- Ropero ----------
+let cerrarPremio = 0;
+const premio = (si) => { clearTimeout(cerrarPremio); $('premio').hidden = !si; };
+/** Avisa cuando se consigue ropa nueva. */
+function mirarPremios() {
+  const l = logros(datos, hoy), suyas = PRENDAS.filter((p) => !falta(p, l)).map((p) => p.id);
+  const nuevas = suyas.filter((id) => !datos.conseguidas?.includes(id));
+  if (suyas.join() !== datos.conseguidas?.join() && (suyas.length || datos.conseguidas)) { datos.conseguidas = suyas; guardar(); }
+  if (!nuevas.length) return;
+  const nombre = PRENDAS.find((p) => p.id === nuevas[0]).nombre.toLowerCase();
+  const ver = nodo('button', 'principal', 'Probar');
+  ver.addEventListener('click', () => { premio(false); abrirRopero(); });
+  const no = nodo('button', 'enlace', 'Ahora no');
+  no.addEventListener('click', () => premio(false));
+  $('premio').replaceChildren(nodo('p', '', nuevas.length > 1 ? `¡Tampi tiene ${nuevas.length} prendas nuevas!` : `¡Ropa nueva para Tampi: ${nombre}!`), ver, no);
+  premio(true);
+  cerrarPremio = setTimeout(() => premio(false), 12000);
+}
+function abrirRopero() {
+  premio(false);
+  const caja = $('ropero'), foco = document.activeElement;
+  const resto = [document.querySelector('header'), ...document.querySelectorAll('main')];
+  const l = logros(datos, hoy);
+  const cerrar = () => {
+    caja.hidden = true;
+    caja.replaceChildren();
+    for (const e of resto) e.inert = false;
+    (foco?.isConnected && foco !== document.body ? foco : $('abrir-ropero')).focus({ focusVisible: false });
+  };
+  const listo = nodo('button', 'enlace', 'Listo');
+  listo.addEventListener('click', cerrar);
+  const titulo = nodo('h2', '', 'Viste a Tampi');
+  titulo.id = 'ropero-titulo';
+  titulo.tabIndex = -1;
+  const arriba = nodo('div', 'arriba');
+  arriba.append(titulo, listo);
+  const espejo = nodo('div', 'espejo');
+  espejo.innerHTML = '<svg aria-hidden="true"></svg>';
+  const tampi = espejo.firstChild;
+  const cuenta = nodo('p', '', `Apunta tus días y haz estiramientos para conseguir más ropa. Llevas ${plural(l.dias)} y ${l.estirar} ${l.estirar === 1 ? 'estiramiento' : 'estiramientos'}.`);
+  const armario = nodo('div', 'armario');
+  for (const [sitio, nombre] of Object.entries(SITIOS)) {
+    const lista = nodo('div', 'perchas');
+    for (const p of PRENDAS.filter((x) => x.sitio === sitio)) {
+      const b = nodo('button'), no = falta(p, l) > 0;
+      b.innerHTML = muestra(p);
+      b.append(nodo('b', '', p.nombre));
+      if (no) b.append(nodo('small', '', textoFalta(p, l)));
+      b.dataset.id = p.id;
+      b.disabled = no;
+      b.addEventListener('click', () => {
+        datos.ropa = { ...datos.ropa, [sitio]: datos.ropa?.[sitio] === p.id ? null : p.id };
+        guardar();
+        vestir(puesto(datos, hoy), document.documentElement.classList.contains('castillo'));
+        marcar();
+      });
+      lista.append(b);
+    }
+    armario.append(nodo('h3', '', nombre), lista);
+  }
+  const marcar = () => {
+    for (const b of armario.querySelectorAll('button')) b.setAttribute('aria-pressed', Object.values(datos.ropa ?? {}).includes(b.dataset.id) && !b.disabled);
+  };
+  marcar();
+  const lado = nodo('div', 'probador');
+  lado.append(espejo, cuenta);
+  const cuerpo = nodo('div', 'cuerpo');
+  cuerpo.append(lado, armario);
+  caja.replaceChildren(arriba, cuerpo);
+  caja.hidden = false;
+  mascota(tampi, 'saluda');
+  for (const e of resto) e.inert = true;
+  caja.onkeydown = (e) => { if (e.key === 'Escape') cerrar(); };
+  titulo.focus();
+}
+$('abrir-ropero').addEventListener('click', abrirRopero);
+
 function pintar() {
   pintarMusica();
   ponerPasada(seHaPasado());
   const r = resumen(datos.regla, hoy, supuestos(datos.perfil));
+  pintarCastillo(r);
   pintarPortada(r);
   pintarCalendario(r);
   pintarDia();
   pintarDeporte();
   pintarHistorial(r);
+  if ($('perfil').hidden && $('sesion').hidden) mirarPremios();
 }
 
 function pintarDeporte() {
@@ -382,6 +489,8 @@ $('si').addEventListener('click', () => {
   datos = { regla: [], sintomas: {} };
   try { localStorage.removeItem(CLAVE); } catch { /* nada que borrar */ }
   confirmar(false);
+  visita = false;
+  premio(false);
   elegido = hoy;
   mes = hoy.slice(0, 7);
   pintar();
@@ -398,10 +507,14 @@ function empezar(lista) {
   const resto = [document.querySelector('header'), ...document.querySelectorAll('main')];
   $('sesion').hidden = false;
   for (const e of resto) e.inert = true;
-  salirSesion = sesion({ caja: $('sesion'), lista, cerrar() {
+  salirSesion = sesion({ caja: $('sesion'), lista, hecho() {
+    datos.estirados = (datos.estirados ?? 0) + 1;
+    guardar();
+  }, cerrar() {
     $('sesion').hidden = true;
     for (const e of resto) e.inert = false;
     foco?.focus();
+    mirarPremios();
   } });
 }
 $('sesion').addEventListener('keydown', (e) => { if (e.key === 'Escape') salirSesion(); });

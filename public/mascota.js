@@ -1,5 +1,5 @@
 // Tampi, la mascota: un tampón gigante que sonríe. Se dibuja a partir de posturas
-import { callar, sonar } from './musica.js?v=13';
+import { callar, sonar } from './musica.js?v=14';
 // (puntos del cuerpo, brazos y piernas) y se mueve pasando de una a otra.
 //   c: cuerpo [cola x,y · curva x,y · cabeza x,y]   cara: [giro, altura en el cuerpo de 0 a 1]
 //   b: brazos y p: piernas, cada uno [inicio, codo o rodilla, final]
@@ -229,6 +229,14 @@ function dibujar(m, ahora) {
   const t = cara[1], u = 1 - t;
   const x = u * u * c[0] + 2 * u * t * c[2] + t * t * c[4], y = u * u * c[1] + 2 * u * t * c[3] + t * t * c[5];
   m.cara.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${cara[0].toFixed(1)}) scale(${m.ejercicio ? 0.68 : 1})`);
+  // El pelo sigue a la punta del cuerpo, y la ropa y la capa, a la base.
+  const giro = (dx, dy) => (Math.atan2(dx, -dy) * 180) / Math.PI;
+  const punta = `translate(${c[4]} ${c[5]}) rotate(${giro(c[4] - c[2], c[5] - c[3])}) scale(${m.ejercicio ? 0.6875 : 1})`;
+  m.pelo.setAttribute('transform', punta);
+  m.peloAtras.setAttribute('transform', punta);
+  const base = `translate(${c[0]} ${c[1]}) rotate(${giro(c[2] - c[0], c[3] - c[1])})`;
+  m.ropa.setAttribute('transform', base);
+  m.capa.setAttribute('transform', base);
   // El cordón cuelga de la cola, en la dirección contraria a la cabeza.
   const dx = c[0] - c[2], dy = c[1] - c[3], l = Math.hypot(dx, dy) || 1, r = m.ejercicio ? 22 : 33;
   const ex = c[0] + (dx / l) * r, ey = c[1] + (dy / l) * r, o = parado ? 0 : Math.sin(ahora / 500) * 4;
@@ -270,21 +278,22 @@ export function mascota(svg, escena = 'tranquila') {
   svg.classList.add('tampi');
   const estria = (color, ancho) => `<path class="t-c" pathLength="100" stroke-dasharray="0 9 82 100" stroke-linecap="butt" style="stroke:${color}" stroke-width="${ancho}"/>`;
   // Manchas de tabaco y párpados caídos, para cuando se ha pasado.
-  svg.innerHTML = `${ejercicio ? PASOS_FONDO[escena] : ''}<g class="t-todo"><g class="t-detras"></g>
+  svg.innerHTML = `${ejercicio ? PASOS_FONDO[escena] : ''}<g class="t-todo"><g class="t-capa"></g><g class="t-pelo-atras"></g><g class="t-detras"></g>
     <path class="t-cordon" ${linea} stroke-width="${ejercicio ? 6 : 8}"/><path class="t-cordon" ${linea.replace(TINTA, '#fff')} stroke-width="${ejercicio ? 2.5 : 3.5}"/>
     ${miembro.repeat(4)}${ejercicio ? '' : zapato.repeat(2)}
     <g fill="none" stroke-linecap="round">
       <path class="t-c" stroke="${TINTA}" stroke-width="${g + 7}"/><path class="t-c" style="stroke:var(--piel,#fff)" stroke-width="${g}"/>
       ${estria('var(--estria,#ffc4c0)', g * 0.66)}${estria('var(--piel,#fff)', g * 0.66 - 4)}${estria('var(--estria,#ffc4c0)', g * 0.26)}${estria('var(--piel,#fff)', g * 0.26 - 4)}
     </g>
+    <g class="t-ropa"></g>
     <g class="t-cara">
       <ellipse cy="5" rx="${ejercicio ? 24 : 25}" ry="17" style="fill:var(--piel,#fff)"/>
       <g class="t-manchas" hidden>${MANCHAS}</g>
       <ellipse cx="-19" cy="8" rx="6" ry="4" style="fill:var(--moflete,#ff9d9d)"/><ellipse cx="19" cy="8" rx="6" ry="4" style="fill:var(--moflete,#ff9d9d)"/>
       <ellipse class="t-ojo" cx="-10" rx="4.5" ry="6" fill="${TINTA}"/><ellipse class="t-ojo" cx="10" rx="4.5" ry="6" fill="${TINTA}"/>
       <circle cx="-8.5" cy="-2" r="1.6" fill="#fff"/><circle cx="11.5" cy="-2" r="1.6" fill="#fff"/>
-      <path class="t-boca" fill="#cf2137" stroke="${TINTA}" stroke-width="2.5" stroke-linejoin="round"/><g class="t-colmillos"></g>
-    </g>
+      <path class="t-boca" fill="#cf2137" stroke="${TINTA}" stroke-width="2.5" stroke-linejoin="round"/><g class="t-colmillos"></g><g class="t-gafas"></g>
+    </g><g class="t-pelo"></g>
     ${mano.repeat(2)}${ejercicio ? zapato.repeat(2) : ''}<g class="t-mareo"></g><g class="t-delante"></g></g>`;
   const todos = (q) => [...svg.querySelectorAll(q)];
   const m = {
@@ -292,6 +301,7 @@ export function mascota(svg, escena = 'tranquila') {
     cuerpo: todos('.t-c'), cara: svg.querySelector('.t-cara'), cordon: todos('.t-cordon'),
     miembros: todos('.t-m'), manos: todos('circle.t-p'), pies: todos('ellipse.t-p'), ojos: todos('.t-ojo'), boca: svg.querySelector('.t-boca'),
     todo: svg.querySelector('.t-todo'), detras: svg.querySelector('.t-detras'), delante: svg.querySelector('.t-delante'),
+    capa: svg.querySelector('.t-capa'), peloAtras: svg.querySelector('.t-pelo-atras'), ropa: svg.querySelector('.t-ropa'), gafas: svg.querySelector('.t-gafas'), pelo: svg.querySelector('.t-pelo'),
     mareo: svg.querySelector('.t-mareo'), manchas: svg.querySelector('.t-manchas'), colmillos: svg.querySelector('.t-colmillos'), mal: false,
   };
   // La bolsa de agua caliente va delante del cuerpo, con los brazos por encima.
@@ -310,8 +320,21 @@ export function mascota(svg, escena = 'tranquila') {
     for (const b of m.miembros.slice(0, 2)) (truco?.delante ? m.manos[0] : m.miembros[2]).before(b);
     for (const h of m.manos) h.setAttribute('r', nueva === 'baile' ? 10 : 8);
     for (const q of m.cordon) q.style.display = truco?.sinCordon ? 'none' : '';
-    m.colmillos.innerHTML = truco?.boca ?? '';
+    disfraz();
     dibujar(m, performance.now());
+  };
+  // En el castillo lleva capa y colmillos, menos cuando el truco del vampiro ya trae los suyos.
+  function disfraz() {
+    const vampiro = m.escena === 'vampiro';
+    m.capa.innerHTML = castillo && !ejercicio && !vampiro ? CAPA : '';
+    m.colmillos.innerHTML = vampiro || (castillo && !m.mal) ? TRUCOS.vampiro.boca : '';
+  }
+  m.vestir = () => {
+    m.gafas.innerHTML = ropa.ojos?.dibujo ?? '';
+    m.pelo.innerHTML = ropa.cabeza?.dibujo ?? '';
+    m.peloAtras.innerHTML = ropa.cabeza?.atras ?? '';
+    m.ropa.innerHTML = ejercicio ? '' : ropa.cuerpo?.dibujo ?? '';
+    disfraz();
   };
   let base = escena, fin = 0;
   const reposo = () => (m.mal ? 'mareada' : base);
@@ -331,6 +354,7 @@ export function mascota(svg, escena = 'tranquila') {
   m.estado = () => {
     if (ejercicio || m.mal === pasada) return;
     m.mal = pasada;
+    disfraz();
     for (const [k, v] of Object.entries({ '--piel': '#c2a888', '--estria': '#a3866a', '--moflete': '#e2525a' })) pasada ? svg.style.setProperty(k, v) : svg.style.removeProperty(k);
     m.manchas.style.display = pasada ? '' : 'none';
     m.boca.style.fill = pasada ? 'none' : '';
@@ -343,6 +367,7 @@ export function mascota(svg, escena = 'tranquila') {
   m.manchas.style.display = 'none';
   bolsa();
   dibujar(m, performance.now());
+  m.vestir();
   m.estado();
   vivas.add(m);
   reloj ||= requestAnimationFrame(bucle);
@@ -353,7 +378,14 @@ export function mascota(svg, escena = 'tranquila') {
   return tampi;
 }
 
-let pasada = false;
+let pasada = false, castillo = false, ropa = {};
+const CAPA = `<path d="M-30-86Q-52-20-62 34Q-44 24-34 40Q-16 28 0 42Q16 28 34 40Q44 24 62 34Q52-20 30-86z" fill="#7d1021" stroke="${TINTA}" stroke-width="4" stroke-linejoin="round"/><path d="M-32-66L-50-108L0-92L50-108L32-66z" fill="${TINTA}" stroke="${TINTA}" stroke-width="3" stroke-linejoin="round"/>`;
+/** Lo que llevan puesto todas las Tampis ({ ojos, cabeza, cuerpo }) y si están en el castillo. */
+export function vestir(prendas, enCastillo) {
+  ropa = prendas;
+  castillo = enCastillo;
+  for (const m of vivas) m.vestir();
+}
 /** Si se ha pasado con las copas o el tabaco, todas las Tampis se ven mareadas, oscuras y con manchas. */
 export function ponerPasada(si) {
   pasada = si;

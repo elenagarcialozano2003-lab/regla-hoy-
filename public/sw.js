@@ -1,6 +1,6 @@
 // Permite abrir el calendario sin conexión. Primero la red, y si falla, la copia guardada.
-const COPIA = 'regla-hoy-13';
-const ARCHIVOS = ['./', 'estilos.css', 'app.js', 'ciclo.js', 'perfil.js', 'pdf.js', 'mascota.js', 'musica.js', 'estiramientos.js', 'sangre.js', 'manifest.webmanifest',
+const COPIA = 'regla-hoy-14';
+const ARCHIVOS = ['./', 'estilos.css', 'app.js', 'ciclo.js', 'perfil.js', 'pdf.js', 'mascota.js', 'musica.js', 'ropero.js', 'dramas.js', 'castillo.js', 'estiramientos.js', 'sangre.js', 'manifest.webmanifest',
   'fuentes/gabarito.woff2', 'fuentes/figtree.woff2', 'iconos/icono.svg', 'iconos/icono-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(COPIA).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
