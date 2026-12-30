@@ -1,6 +1,6 @@
 // Los estiramientos y la sesión guiada. Tampi hace cada ejercicio.
 // Posturas y respiraciones: Nationwide Children's Hospital, «Yoga for Period Pain».
-import { mascota } from './mascota.js?v=13';
+import { mascota } from './mascota.js?v=14';
 
 export const EJERCICIOS = [
   { id: 'nino', nombre: 'Postura del niño', segundos: 40, dura: '5 respiraciones',
@@ -54,7 +54,7 @@ export function pintarEjercicios(caja, empezar) {
 }
 
 /** Sesión guiada a pantalla completa. Llama a cerrar() al salir. */
-export function sesion({ caja, lista, cerrar }) {
+export function sesion({ caja, lista, cerrar, hecho }) {
   let i = 0, s = 0, pausa = false, bloqueo = null;
   const salir = () => { clearInterval(reloj); bloqueo?.release().catch(() => {}); caja.replaceChildren(); cerrar(); };
   // Que la pantalla no se apague a mitad del ejercicio, si el navegador deja.
@@ -93,7 +93,7 @@ export function sesion({ caja, lista, cerrar }) {
   }
   function tic() {
     const m = momento(lista[i], s);
-    if (m.fase === 'fin') return pasar(1);
+    if (m.fase === 'fin') { hecho?.(); return pasar(1); }
     if (respira.textContent !== m.texto) respira.textContent = m.texto;
     respira.dataset.fase = m.texto;
     cuenta.textContent = `${Math.floor(m.quedan / 60)}:${String(m.quedan % 60).padStart(2, '0')}`;

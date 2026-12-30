@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="iconos/icono-180.png">
-<link rel="stylesheet" href="estilos.css?v=13">
+<link rel="stylesheet" href="estilos.css?v=14">
 <style>
 /* La entrada lleva aquí su estilo para verse bien aunque el navegador guarde archivos antiguos.
    Una mini compresa se despliega, su gota llena la pantalla, Tampi saluda y aparece la página. */
@@ -84,10 +84,13 @@
   </div>
 </header>
 <div id="perfil" role="dialog" aria-modal="true" aria-labelledby="perfil-titulo" hidden></div>
+<div id="ropero" role="dialog" aria-modal="true" aria-labelledby="ropero-titulo" hidden></div>
+<div id="premio" role="status" hidden></div>
 <div id="sesion" role="dialog" aria-modal="true" aria-labelledby="sesion-titulo" hidden></div>
 
 <main id="hoy" role="tabpanel" aria-labelledby="tab-hoy">
   <section class="portada" aria-live="polite">
+    <div id="noche" aria-hidden="true"></div>
     <div id="anillo" class="anillo" hidden>
       <svg viewBox="0 0 320 320" aria-hidden="true"></svg>
       <div class="centro"><p id="antes"></p><p id="cifra"></p><p id="despues"></p></div>
@@ -96,6 +99,7 @@
       <button id="tampi-hoy" aria-label="Tampi, dime otra cosa"><svg aria-hidden="true"></svg><span id="frase" class="bocadillo" role="status"></span></button>
       <p id="detalle"></p>
       <button id="registrar" class="principal"></button>
+      <p class="juegos"><button id="abrir-ropero" class="enlace">Viste a Tampi</button><button id="castillo" class="enlace"></button></p>
     </div>
     <form id="inicio" hidden>
       <h2>¿Qué día empezó tu última regla?</h2>
@@ -218,6 +222,6 @@
   <p class="nota-pie fuente">Si el dolor es fuerte y no baja con analgésicos ni estirando, empeora mucho al estirar, o cambias de compresa cada hora durante varias horas, consulta con tu médico. Si tienes una lesión o estás embarazada, pregunta antes de empezar.
     Fuente de las posturas: <a href="https://www.nationwidechildrens.org/family-resources-education/health-wellness-and-safety-resources/helping-hands/yoga-exercises-and-menstrual-cramps">Nationwide Children’s Hospital (EE. UU.)</a>. Los tiempos en segundos son orientativos.</p>
 </main>
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body>
 </html>
